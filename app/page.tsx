@@ -1,88 +1,86 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Box, Paintbrush, Smartphone } from "lucide-react";
-import { CASE_TYPES, PHONES } from "@/lib/catalog";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { PHONES } from "@/lib/catalog";
 import styles from "./landing.module.css";
+import LandingMotion from "./LandingMotion";
 
 export const metadata: Metadata = {
   title: "CaseMe | Design your own phone case",
-  description: "Pick a case, make it yours, and see your design in live 3D with CaseMe.",
+  description: "Make a custom phone case with your photos, text, and colors, then preview it in 3D.",
 };
 
-const simulator = "/case-simulator";
-
+const studio = "/case-simulator";
+const caseImages = [
+  { src: "/examples/iphone-16-pro.jpg", alt: "Lime silicone case with a raised rim around three cameras" },
+  { src: "/examples/iphone-15.jpg", alt: "Orange hard plastic case with two diagonal rear cameras" },
+  { src: "/examples/samsung-s24-ultra.jpg", alt: "Plum armor case with squared corners and individual camera cutouts" },
+];
 const steps = [
-  {
-    icon: Smartphone,
-    title: "Pick your fit",
-    description: `Choose your phone and a case style, from ${CASE_TYPES[0].name.toLowerCase()} to ${CASE_TYPES[2].name.toLowerCase()}.`,
-  },
-  {
-    icon: Paintbrush,
-    title: "Make it yours",
-    description: "Choose a color and finish, then add your own text or images.",
-  },
-  {
-    icon: Box,
-    title: "See it in 3D",
-    description: "Rotate your design to check every angle before adding it to your cart.",
-  },
+  { title: "Choose a fit", detail: "Pick your phone, then choose a case style, finish, and color." },
+  { title: "Add your artwork", detail: "Upload a photo or add text. Drag, scale, and rotate each layer." },
+  { title: "Check it in 3D", detail: "Turn the case to see the edges. Save your design or download the artwork as a PNG." },
 ];
 
 export default function Home() {
   return (
     <div className={styles.page}>
+      <LandingMotion />
       <header className={styles.header}>
-        <Link href="/" className={styles.brand} aria-label="CaseMe home">
-          Case<span>Me</span>
-        </Link>
-        <nav aria-label="Main navigation" className={styles.nav}>
-          <a href="#how-it-works" className={styles.navLink}>How it works</a>
-          <Link href={simulator} className={styles.navButton}>
-            Open designer <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
+        <Link href="/" className={styles.brand}>CaseMe</Link>
+        <nav aria-label="Main navigation">
+          <a href="#phones">Supported phones</a>
+          <a href="#how-it-works">How it works</a>
         </nav>
       </header>
 
       <main>
         <section className={styles.hero} aria-labelledby="hero-heading">
-          <div className={styles.copy}>
-            <h1 id="hero-heading">Your phone.<br />Your case.</h1>
-            <p>Design a custom phone case with your colors, photos, and text. See how it looks in live 3D.</p>
-            <Link href={simulator} className={styles.primary}>
-              Design your case <ArrowUpRight size={21} aria-hidden="true" />
-            </Link>
+          <div className={styles.heroTop}>
+            <div className={styles.headlineCrop}>
+              <h1 id="hero-heading" data-reveal>Design your<br /> phone case.</h1>
+            </div>
+            <div className={styles.intro}>
+              <p data-reveal>Put your photos, colors, and text on a phone case you can turn around in 3D.</p>
+              <Link href={studio} className={styles.primary} data-reveal>
+                Open the studio <ArrowUpRight size={21} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
-          <figure className={styles.figure}>
-            <Image
-              src="/caseme-hero.webp"
-              alt="Concept designs for custom phone cases in chartreuse, orange, and plum"
-              fill
-              priority
-              unoptimized
-            />
+          <figure className={styles.heroImage} data-reveal>
+            <Image src="/caseme-hero.webp" alt="Three CaseMe cover designs in lime, orange, and plum"
+              fill priority sizes="(max-width: 768px) 94vw, 96vw" unoptimized />
           </figure>
         </section>
 
-        <section className={styles.models} aria-labelledby="models-heading">
-          <h2 id="models-heading">Supported phones</h2>
-          <ul>
-            {PHONES.map((phone) => <li key={phone.id}>{phone.name}</li>)}
-          </ul>
-          <a href="#how-it-works" aria-label="See how it works" className={styles.down}>
-            <ArrowDown size={21} aria-hidden="true" />
-          </a>
+        <section id="phones" className={styles.models} aria-labelledby="models-heading">
+          <div className={styles.modelInner}>
+            <div className={styles.sectionHeading}>
+              <h2 id="models-heading" data-reveal>Supported phones</h2>
+              <a href="#how-it-works" aria-label="See how it works" className={styles.down} data-reveal>
+                <ArrowDown size={25} aria-hidden="true" />
+              </a>
+            </div>
+            <ul className={styles.modelList}>
+              {PHONES.map((phone, index) => (
+                <li key={phone.id} data-reveal>
+                  <Image src={caseImages[index].src} alt={caseImages[index].alt}
+                    width={1280} height={1120} sizes="(max-width: 600px) 90vw, 32vw" unoptimized />
+                  <span>{phone.name}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section id="how-it-works" className={styles.steps} aria-labelledby="steps-heading">
-          <h2 id="steps-heading">How it works</h2>
+          <h2 id="steps-heading" data-reveal>How it works</h2>
           <ol>
-            {steps.map(({ icon: Icon, title, description }) => (
+            {steps.map(({ title, detail }) => (
               <li key={title}>
-                <Icon size={30} strokeWidth={1.6} aria-hidden="true" />
-                <h3>{title}</h3>
-                <p>{description}</p>
+                <h3 data-reveal>{title}</h3>
+                <p data-reveal>{detail}</p>
               </li>
             ))}
           </ol>
@@ -90,10 +88,13 @@ export default function Home() {
       </main>
 
       <footer className={styles.footer}>
-        <Link href="/" className={styles.brand} aria-label="CaseMe home">Case<span>Me</span></Link>
-        <Link href={simulator} className={styles.primary}>
-          Design your case <ArrowUpRight size={21} aria-hidden="true" />
-        </Link>
+        <div className={styles.footerTop}>
+          <p data-reveal>CaseMe is a school project.</p>
+          <Link href={studio} className={styles.primary} data-reveal>
+            Open the studio <ArrowUpRight size={21} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className={styles.footerName} aria-hidden="true" data-reveal>CaseMe</div>
       </footer>
     </div>
   );

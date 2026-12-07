@@ -3,7 +3,7 @@ import type { CaseType, Finish, PhoneModel } from "./types";
 export const PHONES: PhoneModel[] = [
   { id: "iphone16pro", name: "iPhone 16 Pro", width: 0.72, height: 1.49, depth: 0.083, radius: 0.12, price: 19, camera: "triple" },
   { id: "iphone15", name: "iPhone 15", width: 0.71, height: 1.47, depth: 0.078, radius: 0.12, price: 17, camera: "dual" },
-  { id: "s24ultra", name: "Samsung S24 Ultra", width: 0.79, height: 1.62, depth: 0.086, radius: 0.07, price: 21, camera: "quad" },
+  { id: "s24ultra", name: "Samsung S24 Ultra", width: 0.79, height: 1.62, depth: 0.086, radius: 0.046, price: 21, camera: "quad" },
 ];
 
 export const CASE_TYPES: CaseType[] = [
@@ -24,8 +24,22 @@ export const FINISHES: Finish[] = [
 /** Extra cost for premium finishes. */
 export const FINISH_SURCHARGE: Record<string, number> = { matte: 0, glossy: 2, leather: 6, transparent: 3 };
 
-export const FONTS = ["Inter", "Georgia", "Courier New", "Impact", "Brush Script MT", "Trebuchet MS"];
-export const SWATCHES = ["#ffffff", "#111111", "#7c5cff", "#ff5c8a", "#ff9f43", "#2ed573", "#1e90ff", "#ffd32a"];
+export const FONTS = ["Arial", "Georgia", "Courier New", "Impact", "Trebuchet MS"];
+export const SWATCHES = [
+  { name: "White", color: "#ffffff" },
+  { name: "Ink", color: "#211c27" },
+  { name: "Lime", color: "#c9eb56" },
+  { name: "Plum", color: "#68446e" },
+  { name: "Orange", color: "#f28750" },
+  { name: "Pink", color: "#ec8ea4" },
+  { name: "Blue", color: "#729bde" },
+  { name: "Mint", color: "#65b99a" },
+];
+
+export const formatPrice = (price: number) => new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+}).format(price);
 
 /** Design canvas resolution. Aspect matches the case back; texture is mapped 1:1. */
 export const CANVAS_W = 360;

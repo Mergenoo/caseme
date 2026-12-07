@@ -1,53 +1,51 @@
 "use client";
 
-import { CASE_TYPES, FINISHES, PHONES, SWATCHES } from "@/lib/catalog";
+import { useShallow } from "zustand/react/shallow";
+import { CASE_TYPES, FINISHES, FINISH_SURCHARGE, PHONES, formatPrice } from "@/lib/catalog";
 import { useSim } from "@/lib/store";
-
-function Option({ active, onClick, title, sub, right }: { active: boolean; onClick: () => void; title: string; sub?: string; right?: string }) {
-  return (
-    <button onClick={onClick} aria-pressed={active}
-      className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-left text-sm transition ${active ? "border-brand bg-brand/10" : "border-neutral-200 hover:border-neutral-400 dark:border-neutral-700"}`}>
-      <span><span className="block font-medium">{title}</span>{sub && <span className="block text-xs text-neutral-500">{sub}</span>}</span>
-      {right && <span className="text-xs tabular-nums text-neutral-500">{right}</span>}
-    </button>
-  );
-}
+import type { FinishId, PhoneModelId } from "@/lib/types";
+import ColorOptions from "./ColorOptions";
 
 export default function LeftPanel() {
-  const { phoneId, caseId, finishId, caseColor, setPhone, setCase, setFinish, setCaseColor } = useSim();
+  const { phoneId, caseId, finishId, caseColor, updateConfig, setCase } = useSim(useShallow(
+    ({ phoneId, caseId, finishId, caseColor, updateConfig, setCase }) =>
+      ({ phoneId, caseId, finishId, caseColor, updateConfig, setCase }),
+  ));
+  const selectedCase = CASE_TYPES.find((option) => option.id === caseId)!;
+
   return (
-    <aside className="card space-y-5 p-4">
-      <section>
-        <span className="label">Phone model</span>
-        <div className="space-y-2">
-          {PHONES.map((p) => <Option key={p.id} active={p.id === phoneId} onClick={() => setPhone(p.id)} title={p.name} right={`$${p.price}`} />)}
-        </div>
-      </section>
-      <section>
-        <span className="label">Case type</span>
-        <div className="space-y-2">
-          {CASE_TYPES.map((c) => <Option key={c.id} active={c.id === caseId} onClick={() => setCase(c.id)} title={c.name} sub={c.description} right={`+$${c.price}`} />)}
-        </div>
-      </section>
-      <section>
-        <span className="label">Finish</span>
-        <div className="grid grid-cols-2 gap-2">
-          {FINISHES.map((f) => (
-            <button key={f.id} onClick={() => setFinish(f.id)} aria-pressed={f.id === finishId}
-              className={`rounded-xl border px-3 py-2 text-sm ${f.id === finishId ? "border-brand bg-brand/10" : "border-neutral-200 dark:border-neutral-700"}`}>{f.name}</button>
+    <section className="studio-panel case-settings" id="case-settings" aria-labelledby="case-settings-title">
+      <h2 id="case-settings-title">Case settings</h2>
+      <label className="studio-field">
+        <span>Phone model</span>
+        <select value={phoneId} onChange={(e) => updateConfig({ phoneId: e.target.value as PhoneModelId })}>
+          {PHONES.map((phone) => <option key={phone.id} value={phone.id}>{phone.name}</option>)}
+        </select>
+      </label>
+      <label className="studio-field">
+        <span>Case style</span>
+        <select value={caseId} onChange={(e) => {
+          const style = CASE_TYPES.find((option) => option.id === e.target.value);
+          if (style) setCase(style.id);
+        }}>
+          {CASE_TYPES.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
+        </select>
+        <small>{selectedCase.description}</small>
+      </label>
+      <label className="studio-field">
+        <span>Finish</span>
+        <select value={finishId} onChange={(e) => updateConfig({ finishId: e.target.value as FinishId })}>
+          {FINISHES.map((finish) => (
+            <option key={finish.id} value={finish.id}>
+              {finish.name}{FINISH_SURCHARGE[finish.id] > 0 ? ` (+${formatPrice(FINISH_SURCHARGE[finish.id])})` : ""}
+            </option>
           ))}
-        </div>
-      </section>
-      <section>
-        <span className="label">Case colour</span>
-        <div className="flex flex-wrap items-center gap-2">
-          {SWATCHES.map((c) => (
-            <button key={c} aria-label={c} onClick={() => setCaseColor(c)} style={{ background: c }}
-              className={`h-8 w-8 rounded-full border border-black/15 ${caseColor.toLowerCase() === c ? "ring-2 ring-brand ring-offset-2 ring-offset-white dark:ring-offset-neutral-900" : ""}`} />
-          ))}
-          <input type="color" value={caseColor} onChange={(e) => setCaseColor(e.target.value)} className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0" aria-label="Custom case colour" />
-        </div>
-      </section>
-    </aside>
+        </select>
+      </label>
+      <div className="studio-field">
+        <span>Case color</span>
+        <ColorOptions label="Case color" value={caseColor} onChange={(color) => updateConfig({ caseColor: color })} />
+      </div>
+    </section>
   );
 }

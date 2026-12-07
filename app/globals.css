@@ -2,10 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
-body { @apply bg-neutral-50 text-neutral-900 antialiased; }
-.dark body { @apply bg-neutral-950 text-neutral-100; }
-.card { @apply rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-900; }
-.label { @apply mb-2 block text-xs font-semibold uppercase tracking-wider text-neutral-500; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition active:scale-95; }
-.btn-primary { @apply bg-brand text-white hover:bg-brand-dark; }
-.btn-ghost { @apply border border-neutral-200 bg-white hover:bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800; }
+:root {
+  --paper: #f7f5f7;
+  --ink: #241b29;
+  --muted: #64596a;
+  --accent: #d9f669;
+  --frame: #eae2ed;
+  --plum: #68446e;
+  --edge: #dcd3e0;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+body { background: var(--paper); color: var(--ink); }
+:where(a, button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+:where(button, select, input[type="color"], summary) { cursor: pointer; }
+button:disabled { cursor: default; opacity: .48; }

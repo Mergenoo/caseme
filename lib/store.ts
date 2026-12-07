@@ -2,63 +2,50 @@ import { create } from "zustand";
 import type { CaseTypeId, FinishId, PhoneModelId } from "./types";
 import { CASE_TYPES, FINISH_SURCHARGE, PHONES } from "./catalog";
 
-interface SimState {
+export interface CaseConfig {
   phoneId: PhoneModelId;
   caseId: CaseTypeId;
   finishId: FinishId;
   caseColor: string;
   canvasBg: string | null;
-  preview3D: boolean;
-  cart: number;
-  savedAt: number | null;
-  /** Bumped by canvas whenever its content changes → 3D texture needsUpdate. */
-  textureVersion: number;
-  /** Imperative handles registered by DesignCanvas so other panels can call them. */
-  actions: {
-    uploadImage?: (file: File) => void;
-    addText?: () => void;
-    clear?: () => void;
-    deleteSelected?: () => void;
-    serialize?: () => string;
-  };
-  setPhone: (id: PhoneModelId) => void;
-  setCase: (id: CaseTypeId) => void;
-  setFinish: (id: FinishId) => void;
-  setCaseColor: (c: string) => void;
-  setCanvasBg: (c: string | null) => void;
-  togglePreview: () => void;
-  bumpTexture: () => void;
-  registerActions: (a: SimState["actions"]) => void;
-  addToCart: () => void;
-  markSaved: () => void;
 }
 
-export const useSim = create<SimState>((set) => ({
+export const defaultConfig: CaseConfig = {
   phoneId: "iphone16pro",
   caseId: "silicone",
   finishId: "matte",
-  caseColor: "#7c5cff",
+  caseColor: "#c9eb56",
   canvasBg: null,
-  preview3D: true,
-  cart: 0,
-  savedAt: null,
+};
+
+interface SimState extends CaseConfig {
+  textureVersion: number;
+  actions: {
+    serialize: () => Record<string, unknown>;
+    render: (width: number, format: "png" | "webp") => string;
+  } | null;
+  message: string;
+  updateConfig: (config: Partial<CaseConfig>) => void;
+  setCase: (id: CaseTypeId) => void;
+  bumpTexture: () => void;
+  registerActions: (actions: SimState["actions"]) => void;
+  setMessage: (message: string) => void;
+}
+
+export const useSim = create<SimState>((set) => ({
+  ...defaultConfig,
   textureVersion: 0,
-  actions: {},
-  setPhone: (phoneId) => set({ phoneId }),
-  // choosing a case type also applies its natural finish
+  actions: null,
+  message: "",
+  updateConfig: (config) => set(config),
   setCase: (caseId) =>
     set({ caseId, finishId: CASE_TYPES.find((c) => c.id === caseId)!.defaultFinish }),
-  setFinish: (finishId) => set({ finishId }),
-  setCaseColor: (caseColor) => set({ caseColor }),
-  setCanvasBg: (canvasBg) => set({ canvasBg }),
-  togglePreview: () => set((s) => ({ preview3D: !s.preview3D })),
   bumpTexture: () => set((s) => ({ textureVersion: s.textureVersion + 1 })),
   registerActions: (actions) => set({ actions }),
-  addToCart: () => set((s) => ({ cart: s.cart + 1 })),
-  markSaved: () => set({ savedAt: Date.now() }),
+  setMessage: (message) => set({ message }),
 }));
 
-export const selectPrice = (s: Pick<SimState, "phoneId" | "caseId" | "finishId">) =>
+export const selectPrice = (s: Pick<CaseConfig, "phoneId" | "caseId" | "finishId">) =>
   PHONES.find((p) => p.id === s.phoneId)!.price +
   CASE_TYPES.find((c) => c.id === s.caseId)!.price +
-  (FINISH_SURCHARGE[s.finishId] ?? 0);
+  FINISH_SURCHARGE[s.finishId];

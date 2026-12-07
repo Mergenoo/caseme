@@ -1,34 +1,110 @@
 "use client";
 
-import { Suspense, useEffect, useMemo } from "react";
-import { Canvas } from "@react-three/fiber";
-import { ContactShadows, Environment, Html, OrbitControls, useProgress } from "@react-three/drei";
+import { useEffect, useMemo, useRef, type ElementRef } from "react";
+import { Canvas, useThree } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { CASE_TYPES, FINISHES, PHONES } from "@/lib/catalog";
 import { getCanvasSource } from "@/lib/canvasBridge";
 import { useSim } from "@/lib/store";
+import { caseProfile, type CameraLayout } from "@/lib/caseProfile";
+import { artworkGeometry, extrudeSmooth, roundedRect } from "@/lib/renderGeometry";
+import CaseEdgeDetails from "./CaseEdgeDetails";
 
-/** Rounded-rectangle outline, centered at origin. */
-function roundedRect(w: number, h: number, r: number) {
-  // Build from sampled points (counter-clockwise, start mid-bottom-edge, no duplicated
-  // end point). Hand-chained absarc() calls left a seam/notch in the bevel.
-  const pts: THREE.Vector2[] = [new THREE.Vector2(0, -h / 2)];
-  const corner = (cx: number, cy: number, a0: number) => {
-    for (let i = 0; i <= 12; i++) {
-      const a = a0 + (i / 12) * (Math.PI / 2);
-      pts.push(new THREE.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
-    }
-  };
-  corner(w / 2 - r, -h / 2 + r, -Math.PI / 2);
-  corner(w / 2 - r, h / 2 - r, 0);
-  corner(-w / 2 + r, h / 2 - r, Math.PI / 2);
-  corner(-w / 2 + r, -h / 2 + r, Math.PI);
-  return new THREE.Shape(pts);
+function addCameraOpenings(shape: THREE.Shape, layout: CameraLayout, x: number, y: number) {
+  if (layout.island) {
+    const [width, height] = layout.island;
+    shape.holes.push(new THREE.Path(roundedRect(width, height, 0.074).getPoints().map(
+      (point) => point.add(new THREE.Vector2(x, y)),
+    )));
+    return;
+  }
+
+  for (const [left, top, radius] of [...layout.lenses, layout.flash, ...layout.sensors]) {
+    const hole = new THREE.Path();
+    hole.absarc(x + left, y + top, radius + 0.011, 0, Math.PI * 2, true);
+    shape.holes.push(hole);
+  }
 }
 
-function Loader() {
-  const { progress } = useProgress();
-  return <Html center><div className="whitespace-nowrap rounded-full bg-black/70 px-3 py-1 text-xs text-white">Loading 3D… {progress.toFixed(0)}%</div></Html>;
+function CameraCover({
+  layout, color, depth,
+}: {
+  layout: CameraLayout;
+  color: string;
+  depth: number;
+}) {
+  const trim = useMemo(() => new THREE.Color(color).multiplyScalar(0.82), [color]);
+  const island = useMemo(() => {
+    if (!layout.island) return null;
+    const [width, height] = layout.island;
+    const edge = roundedRect(width + 0.031, height + 0.031, 0.085);
+    addCameraOpenings(edge, layout, 0, 0);
+    return {
+      edge: extrudeSmooth(edge, {
+        depth: 0.010, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 5,
+      }),
+      plate: new THREE.ShapeGeometry(roundedRect(width - 0.01, height - 0.01, 0.070)),
+    };
+  }, [layout]);
+  useEffect(() => () => {
+    island?.edge.dispose();
+    island?.plate.dispose();
+  }, [island]);
+
+  const [flashX, flashY, flashR] = layout.flash;
+  return (
+    <>
+      {island && (
+        <>
+          <mesh geometry={island.edge} position={[0, 0, -0.003]}>
+            <meshPhysicalMaterial color={trim} roughness={0.53} />
+          </mesh>
+          <mesh geometry={island.plate} position={[0, 0, -0.010]}>
+            <meshPhysicalMaterial color="#403c41" roughness={0.37} metalness={0.61} />
+          </mesh>
+        </>
+      )}
+      {layout.lenses.map(([x, y, radius]) => (
+        <group key={`${x},${y}`} position={[x, y, 0]}>
+          {!island && (
+            <mesh position={[0, 0, -0.003]}>
+              <torusGeometry args={[radius + 0.008, 0.005, 14, 48]} />
+              <meshPhysicalMaterial color={trim} roughness={0.56} />
+            </mesh>
+          )}
+          <group rotation={[Math.PI / 2, 0, 0]}>
+            <mesh position={[0, -depth / 2, 0]}>
+              <cylinderGeometry args={[radius - 0.006, radius - 0.006, depth, 40]} />
+              <meshStandardMaterial color="#26242b" roughness={0.42} />
+            </mesh>
+            <mesh position={[0, 0.003, 0]}>
+              <cylinderGeometry args={[radius, radius * 1.02, 0.012, 56]} />
+              <meshStandardMaterial color="#76777e" metalness={0.78} roughness={0.36} />
+            </mesh>
+            <mesh position={[0, 0.009, 0]}>
+              <cylinderGeometry args={[radius * 0.83, radius * 0.89, 0.005, 48]} />
+              <meshStandardMaterial color="#15131b" roughness={0.44} />
+            </mesh>
+            <mesh position={[0, 0.011, 0]} scale={[1, 0.075, 1]}>
+              <sphereGeometry args={[radius * 0.69, 48, 20]} />
+              <meshPhysicalMaterial color="#121923" roughness={0.22} clearcoat={0.85} clearcoatRoughness={0.16} />
+            </mesh>
+          </group>
+        </group>
+      ))}
+      <mesh position={[flashX, flashY, -0.004]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[flashR, flashR, 0.014, 24]} />
+        <meshStandardMaterial color="#e7dec5" roughness={0.42} />
+      </mesh>
+      {layout.sensors.map(([x, y, radius]) => (
+        <mesh key={`${x},${y}`} position={[x, y, -0.003]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[radius, radius, 0.018, 24]} />
+          <meshStandardMaterial color="#24212b" roughness={0.38} />
+        </mesh>
+      ))}
+    </>
+  );
 }
 
 /**
@@ -37,73 +113,87 @@ function Loader() {
  * Fabric canvas maps 1:1 onto the back and wraps over the edges.
  */
 function PhoneWithCase() {
-  const { phoneId, caseId, finishId, caseColor, textureVersion } = useSim();
+  const phoneId = useSim((s) => s.phoneId);
+  const caseId = useSim((s) => s.caseId);
+  const finishId = useSim((s) => s.finishId);
+  const caseColor = useSim((s) => s.caseColor);
+  const source = useSim(() => getCanvasSource());
+  const invalidate = useThree((state) => state.invalidate);
   const phone = PHONES.find((p) => p.id === phoneId)!;
   const cs = CASE_TYPES.find((c) => c.id === caseId)!;
   const fin = FINISHES.find((f) => f.id === finishId)!;
 
-  const cw = phone.width + cs.thickness * 2;
-  const ch = phone.height + cs.thickness * 2;
-  const cd = phone.depth + cs.thickness + cs.bumper;
-  const cr = phone.radius + cs.thickness;
+  const profile = useMemo(() => caseProfile(phone, cs), [phone, cs]);
+  const { width, height, radius, depth, backThickness, phoneFront, phoneBack, camera, cameraX, cameraY } = profile;
 
-  // Case shell: extruded rounded rect with soft bevel.
-  const shellGeo = useMemo(
-    () => new THREE.ExtrudeGeometry(roundedRect(cw, ch, cr), {
-      depth: cd, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 6, curveSegments: 24,
-    }),
-    [cw, ch, cd, cr],
-  );
+  const shell = useMemo(() => {
+    const bevel = { bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.004, bevelSegments: 8, curveSegments: 44 };
+    const rim = roundedRect(width, height, radius);
+    rim.holes.push(new THREE.Path(roundedRect(phone.width + 0.001, phone.height + 0.001, phone.radius).getPoints()));
+    const rail = extrudeSmooth(rim, { ...bevel, depth: depth - backThickness });
+    rail.translate(0, 0, bevel.bevelThickness);
 
-  // Planar (back-projected) UVs for the WHOLE shell: back face, bevel and side walls.
-  // The artwork covers the back; the texture is CLAMPED so its edge pixels streak
-  // down the sides and read as the design wrapping around the case edge.
-  useMemo(() => {
-    const pos = shellGeo.attributes.position;
-    const uv = new Float32Array(pos.count * 2);
-    for (let i = 0; i < pos.count; i++) {
-      uv[i * 2] = pos.getX(i) / cw + 0.5;
-      uv[i * 2 + 1] = pos.getY(i) / ch + 0.5;
-    }
-    shellGeo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  }, [shellGeo, cw, ch]);
+    const inset = 0.006;
+    const back = roundedRect(width - inset, height - inset, radius - inset / 2);
+    addCameraOpenings(back, camera, cameraX, cameraY);
+    const panel = extrudeSmooth(back, { ...bevel, depth: backThickness - 2 * bevel.bevelThickness });
+    panel.translate(0, 0, depth - backThickness + bevel.bevelThickness);
+    return { rail, panel, artwork: artworkGeometry(panel, width, height), wrappedArtwork: artworkGeometry(rail, width, height) };
+  }, [phone, width, height, radius, depth, backThickness, camera, cameraX, cameraY]);
+  useEffect(() => () => {
+    for (const geometry of Object.values(shell)) geometry.dispose();
+  }, [shell]);
 
-  // Fine procedural grain for matte / leather / silicone surfaces (bump only).
+  const chassis = useMemo(() => extrudeSmooth(roundedRect(phone.width - 0.005, phone.height - 0.005, phone.radius), {
+    depth: phone.depth - 0.007, bevelEnabled: true, bevelThickness: 0.0035,
+    bevelSize: 0.0035, bevelSegments: 7,
+  }), [phone]);
+  useEffect(() => () => chassis.dispose(), [chassis]);
+
+  // Subtle molded grain keeps the matte polymer and leather from reading as smooth paint.
   const grain = useMemo(() => {
     const c = document.createElement("canvas");
     c.width = c.height = 128;
     const g = c.getContext("2d")!;
     const d = g.createImageData(128, 128);
-    for (let i = 0; i < d.data.length; i += 4) { const v = 90 + Math.random() * 90; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    for (let i = 0; i < d.data.length; i += 4) {
+      const shade = 112 + Math.random() * 32;
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = shade;
+      d.data[i + 3] = 255;
+    }
     g.putImageData(d, 0, 0);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(10, 20);
+    t.repeat.set(9, 9);
     return t;
   }, []);
 
-  /**
-   * CanvasTexture mapping: wrap Fabric's rendered <canvas> in a texture.
-   * three re-uploads the pixels to the GPU only when `needsUpdate` is set,
-   * which we do whenever the store's `textureVersion` changes (bumped by every
-   * Fabric `after:render`). Anisotropy keeps text crisp at oblique angles.
-   */
+  useEffect(() => () => grain.dispose(), [grain]);
+
   const texture = useMemo(() => {
-    const src = getCanvasSource();
-    if (!src) return null;
-    const t = new THREE.CanvasTexture(src);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-    t.anisotropy = 8;
-    return t;
-    // textureVersion included so we pick up the source once Fabric has mounted
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [textureVersion === 0 ? 0 : 1]);
-  useEffect(() => { if (texture) texture.needsUpdate = true; }, [texture, textureVersion]);
-  useEffect(() => () => texture?.dispose(), [texture]);
+    if (!source) return null;
+    const map = new THREE.CanvasTexture(source);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    return map;
+  }, [source]);
+
+  useEffect(() => {
+    if (!texture) return;
+    const unsubscribe = useSim.subscribe((state, previous) => {
+      if (state.textureVersion !== previous.textureVersion) {
+        texture.needsUpdate = true;
+        invalidate();
+      }
+    });
+    return () => {
+      unsubscribe();
+      texture.dispose();
+    };
+  }, [invalidate, texture]);
 
   // Front display (visible when you orbit round to the front): bezel + lock screen.
-  const screenW = phone.width - 0.05, screenH = phone.height - 0.05;
+  const screenW = phone.width - 0.033, screenH = phone.height - 0.033;
   const bezelGeo = useMemo(() => {
     const g = new THREE.ShapeGeometry(roundedRect(phone.width - 0.02, phone.height - 0.02, phone.radius - 0.01), 24);
     return g;
@@ -113,7 +203,7 @@ function PhoneWithCase() {
     const pos = g.attributes.position;
     const uv = new Float32Array(pos.count * 2);
     for (let i = 0; i < pos.count; i++) {
-      uv[i * 2] = 1 - (pos.getX(i) / screenW + 0.5); // mirrored: plane is turned to face -Z
+      uv[i * 2] = pos.getX(i) / screenW + 0.5;
       uv[i * 2 + 1] = pos.getY(i) / screenH + 0.5;
     }
     g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
@@ -123,146 +213,119 @@ function PhoneWithCase() {
     const W = 512, H = Math.round((512 * screenH) / screenW);
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const g = c.getContext("2d")!;
-    const bg = g.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, "#1e1b4b"); bg.addColorStop(0.5, "#7c5cff"); bg.addColorStop(1, "#ff7ab6");
-    g.fillStyle = bg; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W * 0.7, H * 0.75, 10, W * 0.7, H * 0.75, W * 0.7);
-    glow.addColorStop(0, "rgba(255,255,255,0.35)"); glow.addColorStop(1, "rgba(255,255,255,0)");
-    g.fillStyle = glow; g.fillRect(0, 0, W, H);
+    const wallpaper = g.createLinearGradient(0, 0, W, H);
+    wallpaper.addColorStop(0, "#242733");
+    wallpaper.addColorStop(0.58, "#3c4e53");
+    wallpaper.addColorStop(1, "#171921");
+    g.fillStyle = wallpaper;
+    g.fillRect(0, 0, W, H);
     g.fillStyle = "#fff"; g.textAlign = "center";
-    g.font = "500 28px Inter, Arial"; g.fillText("Friday, 16 October", W / 2, H * 0.2);
     g.font = "700 150px Inter, Arial"; g.fillText("9:41", W / 2, H * 0.2 + 150);
-    g.fillStyle = "rgba(255,255,255,0.9)"; g.font = "700 30px Inter, Arial"; g.fillText("CaseMe", W / 2, H * 0.92);
-    // dynamic island
-    g.fillStyle = "#000"; g.beginPath(); g.roundRect(W / 2 - 62, 22, 124, 36, 18); g.fill();
+    g.fillStyle = "#ffffffcc";
+    g.beginPath();
+    g.roundRect(W * 0.33, H - 28, W * 0.34, 6, 3);
+    g.fill();
+    const cutout = phone.camera === "quad" ? 25 : 124;
+    g.fillStyle = "#050507";
+    g.beginPath();
+    g.roundRect((W - cutout) / 2, 22, cutout, Math.min(36, cutout), 18);
+    g.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
-  }, [screenW, screenH]);
+  }, [screenW, screenH, phone.camera]);
   useEffect(() => () => screenTex.dispose(), [screenTex]);
+  useEffect(() => () => screenGeo.dispose(), [screenGeo]);
+  useEffect(() => () => bezelGeo.dispose(), [bezelGeo]);
 
   const clear = finishId === "transparent";
-  const matProps = {
-    roughness: fin.roughness, metalness: fin.metalness, clearcoat: fin.clearcoat, clearcoatRoughness: 0.1,
-    transparent: clear, opacity: fin.opacity,
+  const grainStrength = finishId === "leather" ? 0.018 : 0.003;
+  const material = {
+    roughness: finishId === "matte" ? 0.64 : fin.roughness,
+    metalness: fin.metalness,
+    clearcoat: finishId === "matte" ? 0.13 : fin.clearcoat,
+    clearcoatRoughness: finishId === "matte" ? 0.48 : 0.17,
+    transparent: clear,
+    opacity: fin.opacity,
+    bumpMap: finishId === "matte" || finishId === "leather" ? grain : undefined,
+    bumpScale: grainStrength,
   };
-
-  // Camera module: rounded-square island inset from the top-left corner of the back.
-  const modW = phone.camera === "dual" ? 0.3 : phone.camera === "triple" ? 0.38 : 0.28;
-  const modH = phone.camera === "dual" ? 0.4 : phone.camera === "triple" ? 0.38 : 0.62;
-  const inset = cs.thickness + 0.05;
-  const camX = -cw / 2 + inset + modW / 2, camY = ch / 2 - inset - modH / 2;
-  const lensR = phone.camera === "quad" ? 0.062 : 0.075;
-  const lenses: [number, number][] = phone.camera === "dual" ? [[0, 0.09], [0, -0.09]]
-    : phone.camera === "triple" ? [[-0.085, 0.085], [0.085, 0.085], [-0.085, -0.085]]
-    : [[0, 0.2], [0, 0.0], [0, -0.2]];
-  const modGeo = useMemo(
-    () => new THREE.ExtrudeGeometry(roundedRect(modW, modH, 0.07), { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 4, curveSegments: 16 }),
-    [modW, modH],
-  );
-
-  // Gentle idle float so the model feels alive; OrbitControls still works on top.
-  
+  const artworkMaterial = {
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    alphaTest: 0.012,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    roughness: material.roughness,
+    clearcoat: material.clearcoat,
+    opacity: clear ? 0.86 : 1,
+  };
+  const railColor = new THREE.Color(caseColor).multiplyScalar(caseId === "armor" ? 0.22 : 0.84);
 
   return (
-    <group position={[0, 0, -cd / 2]}>
-      {/* the phone itself (visible through transparent / wallet cases) */}
-      <mesh position={[0, 0, cs.thickness * 0.5]} castShadow>
-        <extrudeGeometry args={[roundedRect(phone.width, phone.height, phone.radius), { depth: phone.depth, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 4, curveSegments: 24 }]} />
-        <meshPhysicalMaterial color="#1b1b1f" roughness={0.35} metalness={0.8} />
+    <group position={[0, 0, -depth / 2]}>
+      <mesh geometry={chassis} position={[0, 0, phoneFront + 0.0035]}>
+        <meshPhysicalMaterial color="#4b4b50" roughness={0.36} metalness={0.72} />
       </mesh>
 
-      {/* front display: black bezel + glowing lock screen, facing -Z */}
-      <group position={[0, 0, -0.02]} rotation={[0, Math.PI, 0]}>
-        <mesh geometry={bezelGeo}><meshStandardMaterial color="#050507" roughness={0.3} /></mesh>
-        <mesh geometry={screenGeo} position={[0, 0, 0.002]}>
-          <meshBasicMaterial map={screenTex} toneMapped={false} />
+      <group position={[0, 0, phoneFront + 0.0005]} rotation={[0, Math.PI, 0]}>
+        <mesh geometry={bezelGeo}><meshPhysicalMaterial color="#0b0b0e" roughness={0.22} clearcoat={0.8} /></mesh>
+        <mesh geometry={screenGeo} position={[0, 0, 0.001]}>
+          <meshPhysicalMaterial color="#0b1018" emissive="#ffffff" emissiveMap={screenTex}
+            emissiveIntensity={0.72} metalness={0.12} roughness={0.22} clearcoat={0.8} />
         </mesh>
       </group>
 
-      {/* case shell in the base colour (with grain for non-glossy finishes) */}
-      <mesh geometry={shellGeo} castShadow receiveShadow>
-        <meshPhysicalMaterial color={caseColor} {...matProps}
-          bumpMap={finishId === "glossy" || clear ? undefined : grain} bumpScale={finishId === "leather" ? 1.2 : 0.4} />
-      </mesh>
+      <mesh geometry={shell.rail}><meshPhysicalMaterial color={railColor} {...material} /></mesh>
+      <mesh geometry={shell.panel}><meshPhysicalMaterial color={caseColor} {...material} /></mesh>
 
-      {/* printed artwork: same geometry, transparent texture layer pulled forward
-          with polygonOffset so it wraps back + edges and shows the base colour
-          wherever the design canvas is empty */}
       {texture && (
-        <mesh geometry={shellGeo}>
-          <meshPhysicalMaterial map={texture} transparent depthWrite={false}
-            polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}
-            roughness={fin.roughness} metalness={0} clearcoat={fin.clearcoat} clearcoatRoughness={0.1}
-            opacity={clear ? 0.9 : 1} />
-        </mesh>
-      )}
-
-      {/* camera island: rounded glass-black plate + ringed lenses + flash */}
-      <group position={[camX, camY, cd + 0.016]}>
-        <mesh geometry={modGeo} castShadow>
-          <meshPhysicalMaterial color="#15151a" roughness={0.25} metalness={0.4} clearcoat={1} />
-        </mesh>
-        {lenses.map(([x, y], i) => (
-          <group key={i} position={[x, y, 0.046]} rotation={[Math.PI / 2, 0, 0]}>
-            <mesh><cylinderGeometry args={[lensR, lensR, 0.03, 40]} /><meshStandardMaterial color="#8d8d96" metalness={1} roughness={0.25} /></mesh>
-            <mesh position={[0, 0.012, 0]}><cylinderGeometry args={[lensR * 0.78, lensR * 0.78, 0.012, 40]} /><meshStandardMaterial color="#0b0b0e" metalness={0.6} roughness={0.3} /></mesh>
-            <mesh position={[0, 0.019, 0]}><cylinderGeometry args={[lensR * 0.5, lensR * 0.5, 0.006, 32]} /><meshPhysicalMaterial color="#0a1840" metalness={0.2} roughness={0.05} clearcoat={1} /></mesh>
-          </group>
-        ))}
-        {/* flash */}
-        <mesh position={[phone.camera === "triple" ? 0.085 : modW / 2 - 0.06, phone.camera === "triple" ? -0.085 : modH / 2 - 0.06, 0.044]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.022, 0.022, 0.01, 24]} /><meshStandardMaterial color="#f4ecd0" emissive="#f4ecd0" emissiveIntensity={0.2} />
-        </mesh>
-      </group>
-
-      {/* type-specific details */}
-      {caseId === "magsafe" && (
-        <mesh position={[0, -0.05, cd + 0.02]}>
-          <torusGeometry args={[0.27, 0.012, 16, 64]} />
-          <meshStandardMaterial color="#cfcfd6" metalness={0.9} roughness={0.25} />
-        </mesh>
-      )}
-      {caseId === "armor" && (
         <>
-          {[[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([sx, sy], i) => (
-            <mesh key={i} position={[sx * (cw / 2 - 0.05), sy * (ch / 2 - 0.05), cd * 0.55]}>
-              <sphereGeometry args={[0.07, 24, 24]} />
-              <meshStandardMaterial color="#1a1a1d" roughness={0.9} />
-            </mesh>
-          ))}
+          <mesh geometry={shell.wrappedArtwork}><meshPhysicalMaterial {...artworkMaterial} /></mesh>
+          <mesh geometry={shell.artwork}><meshPhysicalMaterial {...artworkMaterial} /></mesh>
         </>
       )}
-      {caseId === "wallet" && (
-        <mesh position={[-cw / 2 - 0.012, 0, cd / 2]}>
-          <boxGeometry args={[0.03, ch * 0.96, cd + 0.03]} />
-          <meshStandardMaterial color={caseColor} roughness={0.7} />
+
+      <group position={[cameraX, cameraY, Math.max(phoneBack + 0.020, depth + 0.006)]}>
+        <CameraCover layout={camera} color={caseColor} depth={depth - phoneBack + 0.020} />
+      </group>
+      <CaseEdgeDetails profile={profile} phone={phone} style={caseId} color={railColor} />
+
+      {caseId === "magsafe" && (
+        <mesh position={[0, -0.07, depth + 0.0009]}>
+          <ringGeometry args={[0.263, 0.280, 96]} />
+          <meshStandardMaterial color="#bcb8bf" metalness={0.46} roughness={0.42} />
         </mesh>
       )}
+
+      <ContactShadows key={`${phoneId}-${caseId}`} position={[0, -height / 2 - 0.010, depth / 2]}
+        opacity={0.61} scale={2.6} blur={2.6} far={1.7} resolution={384} frames={1} />
     </group>
   );
 }
 
-export default function PhoneViewer() {
-  const preview3D = useSim((s) => s.preview3D);
+function CameraControls({ reset }: { reset: number }) {
+  const controls = useRef<ElementRef<typeof OrbitControls>>(null);
+  useEffect(() => { controls.current?.reset(); }, [reset]);
+  return <OrbitControls ref={controls} enablePan={false} enableDamping minDistance={2.5} maxDistance={6.5} />;
+}
+
+export default function PhoneViewer({ reset }: { reset: number }) {
   return (
-    <div className="relative h-full min-h-[360px] w-full overflow-hidden rounded-2xl bg-gradient-to-b from-neutral-100 to-neutral-300 dark:from-neutral-800 dark:to-neutral-950">
-      {preview3D ? (
-        <Canvas shadows dpr={[1, 2]} camera={{ position: [0, 0.1, 5.2], fov: 35 }} gl={{ antialias: true, preserveDrawingBuffer: false }}>
-          <Suspense fallback={<Loader />}>
-            {/* studio lighting: HDRI-style environment + key light with soft shadow */}
-            <Environment preset="studio" environmentIntensity={0.7} />
-            <directionalLight position={[3, 4, 3]} intensity={1.1} castShadow shadow-mapSize={[1024, 1024]} />
-            <PhoneWithCase />
-            <ContactShadows position={[0, -1.05, 0]} opacity={0.45} scale={6} blur={2.6} far={2} />
-          </Suspense>
-          <OrbitControls enablePan enableZoom enableDamping minDistance={2.5} maxDistance={9} />
-        </Canvas>
-      ) : (
-        <div className="flex h-full items-center justify-center text-sm text-neutral-500">3D preview is off</div>
-      )}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-[11px] text-white">
-        Drag to rotate · Scroll to zoom · Right-drag to pan
-      </div>
+    <div className="phone-viewer" role="img" aria-label="Rotatable 3D model of the customized phone case">
+      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [-1.72, 0.61, 3.86], fov: 29 }}
+        gl={{ antialias: true, preserveDrawingBuffer: false }}>
+        <Environment resolution={256} frames={1}>
+          <Lightformer position={[-3.2, 3.7, 2.5]} target={[0, 0, 0]} scale={4} color="#fff3de" intensity={2.7} />
+          <Lightformer position={[3.5, 1.2, 2.4]} target={[0, 0, 0]} scale={3.4} color="#f0f4ff" intensity={1.05} />
+          <Lightformer position={[0, 2.5, -4.5]} target={[0, 0, 0]} scale={3.2} intensity={2.6} />
+        </Environment>
+        <ambientLight intensity={0.26} />
+        <pointLight position={[-0.86, 1.2, 1.35]} color="#fff4e3" intensity={8.4} decay={2} />
+        <PhoneWithCase />
+        <CameraControls reset={reset} />
+      </Canvas>
     </div>
   );
 }
