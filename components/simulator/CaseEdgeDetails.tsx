@@ -13,15 +13,13 @@ export default function CaseEdgeDetails({
 }) {
   const { width, height, depth } = profile;
   // Controls are laid out as seen from the rear.
-  const buttons = phone.camera === "quad"
-    ? [{ side: -1, y: 0.34, length: 0.173 }, { side: -1, y: 0.17, length: 0.089 }]
-    : [
-      { side: -1, y: 0.46, length: 0.040 },
-      { side: -1, y: 0.37, length: 0.073 },
-      { side: -1, y: 0.266, length: 0.073 },
-      { side: 1, y: 0.317, length: 0.117 },
-      ...(phone.camera === "triple" ? [{ side: 1, y: -0.27, length: 0.075 }] : []),
-    ];
+  const buttons = [
+    { side: -1, y: 0.46, length: 0.040 },
+    { side: -1, y: 0.37, length: 0.073 },
+    { side: -1, y: 0.266, length: 0.073 },
+    { side: 1, y: 0.317, length: 0.117 },
+    ...(phone.camera === "triple" ? [{ side: 1, y: -0.27, length: 0.075 }] : []),
+  ];
   const edgeZ = depth * 0.46;
 
   return (

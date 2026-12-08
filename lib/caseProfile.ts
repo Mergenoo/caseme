@@ -25,12 +25,6 @@ export const CAMERA_LAYOUTS: Record<PhoneModel["camera"], CameraLayout> = {
     flash: [0.095, 0.095, 0.029],
     sensors: [[-0.104, -0.110, 0.009]],
   },
-  quad: {
-    inset: [0.20, 0.398],
-    lenses: [[0, 0.18, 0.082], [0, 0, 0.082], [0, -0.18, 0.082], [0.166, -0.048, 0.049]],
-    flash: [0.166, 0.047, 0.021],
-    sensors: [[0.166, 0.141, 0.046]],
-  },
 };
 
 export function caseProfile(phone: PhoneModel, style: CaseType) {

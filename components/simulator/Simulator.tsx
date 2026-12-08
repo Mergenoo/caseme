@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { RotateCcw } from "lucide-react";
 import { CANVAS_H, CANVAS_W, PHONES } from "@/lib/catalog";
 import { getCanvasSource } from "@/lib/canvasBridge";
+import type { Starter } from "@/lib/starters";
 import { useSim } from "@/lib/store";
 import CameraGuide from "./CameraGuide";
 import HeaderBar from "./HeaderBar";
@@ -26,7 +27,6 @@ class PreviewBoundary extends Component<{ onFail: () => void; children: ReactNod
 function FlatPreview() {
   const preview = useRef<HTMLCanvasElement>(null);
   const color = useSim((state) => state.caseColor);
-  const square = useSim((state) => state.phoneId === "s24ultra");
   useEffect(() => {
     const canvas = preview.current;
     if (!canvas) return;
@@ -46,7 +46,7 @@ function FlatPreview() {
   }, []);
 
   return (
-    <div className="flat-frame" data-square={square}>
+    <div className="flat-frame">
       <canvas ref={preview} className="flat-preview" width={CANVAS_W} height={CANVAS_H}
         style={{ backgroundColor: color }} role="img" aria-label="Flat preview of the case artwork" />
       <CameraGuide />
@@ -103,7 +103,7 @@ function PreviewPanel() {
   );
 }
 
-export default function Simulator() {
+export default function Simulator({ starter }: { starter?: Starter }) {
   return (
     <div className="studio">
       <HeaderBar />
@@ -114,7 +114,7 @@ export default function Simulator() {
       <main className="studio-grid">
         <PreviewPanel />
         <LeftPanel />
-        <RightPanel />
+        <RightPanel starter={starter} />
       </main>
     </div>
   );

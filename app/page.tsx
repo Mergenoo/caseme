@@ -1,100 +1,129 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import { PHONES } from "@/lib/catalog";
-import styles from "./landing.module.css";
+import { STARTERS, STUDIO_PATH, starterHref, starterImage } from "@/lib/starters";
 import LandingMotion from "./LandingMotion";
+import StarterPreview from "./StarterPreview";
+import styles from "./landing.module.css";
 
 export const metadata: Metadata = {
-  title: "CaseMe | Design your own phone case",
-  description: "Make a custom phone case with your photos, text, and colors, then preview it in 3D.",
+  title: "Mecase | Design your own iPhone case",
+  description: "Make a phone case with your own photos, text, and colors. Try an editable starter design, preview your case in 3D, and export the artwork.",
 };
 
-const studio = "/case-simulator";
-const caseImages = [
-  { src: "/examples/iphone-16-pro.jpg", alt: "Lime silicone case with a raised rim around three cameras" },
-  { src: "/examples/iphone-15.jpg", alt: "Orange hard plastic case with two diagonal rear cameras" },
-  { src: "/examples/samsung-s24-ultra.jpg", alt: "Plum armor case with squared corners and individual camera cutouts" },
-];
 const steps = [
-  { title: "Choose a fit", detail: "Pick your phone, then choose a case style, finish, and color." },
-  { title: "Add your artwork", detail: "Upload a photo or add text. Drag, scale, and rotate each layer." },
-  { title: "Check it in 3D", detail: "Turn the case to see the edges. Save your design or download the artwork as a PNG." },
+  { title: "Pick your phone", detail: "Choose a model, case style, and finish. The preview updates as you go." },
+  { title: "Make it yours", detail: "Upload a photo, add text, or change the artwork in a starter design. Each layer can move, scale, and rotate." },
+  { title: "Check the placement", detail: "Turn your case in 3D to see how the design sits around the cameras and edges, then download the artwork as a PNG." },
+];
+
+const supportedPhones = new Intl.ListFormat("en", { type: "conjunction" }).format(PHONES.map(({ name }) => name));
+
+const questions = [
+  { title: "Which phones can I design for?", detail: `The studio supports ${supportedPhones}.` },
+  { title: "Where is my design saved?", detail: "Save design keeps your latest draft in this browser. Your photos are processed on your device. Download PNG exports a copy of your artwork." },
+  { title: "How do I get a printed case?", detail: "Download the artwork from the studio and check the print dimensions and file requirements with your case printer." },
 ];
 
 export default function Home() {
   return (
     <div className={styles.page}>
       <LandingMotion />
+      <a href="#main" className={styles.skip}>Skip to content</a>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand}>CaseMe</Link>
-        <nav aria-label="Main navigation">
-          <a href="#phones">Supported phones</a>
+        <Link href="/" className={styles.brand} aria-label="Mecase home">
+          <span className={styles.mark} aria-hidden="true" /> mecase
+        </Link>
+        <nav aria-label="Main navigation" className={styles.navigation}>
+          <a href="#starters">Starter designs</a>
           <a href="#how-it-works">How it works</a>
         </nav>
+        <Link href={STUDIO_PATH} className={styles.headerAction}>Open studio <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </header>
 
-      <main>
+      <main id="main">
         <section className={styles.hero} aria-labelledby="hero-heading">
-          <div className={styles.heroTop}>
-            <div className={styles.headlineCrop}>
-              <h1 id="hero-heading" data-reveal>Design your<br /> phone case.</h1>
-            </div>
-            <div className={styles.intro}>
-              <p data-reveal>Put your photos, colors, and text on a phone case you can turn around in 3D.</p>
-              <Link href={studio} className={styles.primary} data-reveal>
-                Open the studio <ArrowUpRight size={21} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-          <figure className={styles.heroImage} data-reveal>
-            <Image src="/caseme-hero.webp" alt="Three CaseMe cover designs in lime, orange, and plum"
-              fill priority sizes="(max-width: 768px) 94vw, 96vw" unoptimized />
-          </figure>
-        </section>
-
-        <section id="phones" className={styles.models} aria-labelledby="models-heading">
-          <div className={styles.modelInner}>
-            <div className={styles.sectionHeading}>
-              <h2 id="models-heading" data-reveal>Supported phones</h2>
-              <a href="#how-it-works" aria-label="See how it works" className={styles.down} data-reveal>
-                <ArrowDown size={25} aria-hidden="true" />
+          <div className={styles.heroCopy}>
+            <h1 id="hero-heading" data-reveal>Make a case<br /> of your own.</h1>
+            <p data-reveal>Design an iPhone case with your photos, text, and colors. Turn it in 3D before you export the artwork.</p>
+            <div className={styles.heroActions} data-reveal>
+              <Link href={STUDIO_PATH} className={styles.primary}>Start designing <ArrowUpRight size={19} aria-hidden="true" /></Link>
+              <a href="#starters" className={styles.heroSecondary}>
+                Browse starters <ArrowDown size={16} aria-hidden="true" />
               </a>
             </div>
-            <ul className={styles.modelList}>
-              {PHONES.map((phone, index) => (
-                <li key={phone.id} data-reveal>
-                  <Image src={caseImages[index].src} alt={caseImages[index].alt}
-                    width={1280} height={1120} sizes="(max-width: 600px) 90vw, 32vw" unoptimized />
-                  <span>{phone.name}</span>
+          </div>
+          <StarterPreview />
+        </section>
+
+        <section id="starters" className={styles.starters} aria-labelledby="starters-heading">
+          <div className={styles.sectionIntro}>
+            <h2 id="starters-heading" data-reveal>Starter designs</h2>
+            <p data-reveal>Open a design in the studio and make it your own. The colors, graphics, and lettering are editable.</p>
+          </div>
+          <ul className={styles.gallery}>
+            {STARTERS.map((starter) => (
+              <li key={starter.id} data-reveal>
+                <Link href={starterHref(starter)} className={styles.galleryLink} aria-label={`Edit ${starter.name} in the studio`}>
+                  <div className={styles.galleryImage} style={{ backgroundColor: starter.stage }}>
+                    <Image src={starterImage(starter)} alt="" fill sizes="(max-width: 540px) 90vw, 31vw" unoptimized />
+                  </div>
+                  <div className={styles.galleryLabel}>
+                    <div>
+                      <h3>{starter.name}</h3>
+                      <p>{starter.description}</p>
+                    </div>
+                    <ArrowUpRight size={22} aria-hidden="true" />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="how-it-works" className={styles.process} aria-labelledby="process-heading">
+          <div className={styles.processInner}>
+            <div>
+              <h2 id="process-heading" data-reveal>How it works</h2>
+              <Link href={STUDIO_PATH} className={styles.processLink} data-reveal>Open studio <ArrowRight size={18} aria-hidden="true" /></Link>
+            </div>
+            <ol className={styles.steps}>
+              {steps.map(({ title, detail }) => (
+                <li key={title}>
+                  <h3 data-reveal>{title}</h3>
+                  <p data-reveal>{detail}</p>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         </section>
 
-        <section id="how-it-works" className={styles.steps} aria-labelledby="steps-heading">
-          <h2 id="steps-heading" data-reveal>How it works</h2>
-          <ol>
-            {steps.map(({ title, detail }) => (
-              <li key={title}>
-                <h3 data-reveal>{title}</h3>
-                <p data-reveal>{detail}</p>
-              </li>
+        <section id="faq" className={styles.faq} aria-labelledby="faq-heading">
+          <h2 id="faq-heading" data-reveal>Good to know</h2>
+          <div className={styles.questions}>
+            {questions.map(({ title, detail }) => (
+              <details key={title} data-reveal>
+                <summary>{title}<Plus size={23} aria-hidden="true" /></summary>
+                <p>{detail}</p>
+              </details>
             ))}
-          </ol>
+          </div>
         </section>
       </main>
 
       <footer className={styles.footer}>
-        <div className={styles.footerTop}>
-          <p data-reveal>CaseMe is a school project.</p>
-          <Link href={studio} className={styles.primary} data-reveal>
-            Open the studio <ArrowUpRight size={21} aria-hidden="true" />
+        <div className={styles.footerInner}>
+          <Link href="/" className={styles.brand} aria-label="Mecase home" data-reveal>
+            <span className={styles.mark} aria-hidden="true" /> mecase
           </Link>
+          <nav aria-label="Footer navigation" data-reveal>
+            <Link href={STUDIO_PATH}>Case studio</Link>
+            <a href="#starters">Starter designs</a>
+            <a href="#faq">FAQs</a>
+          </nav>
         </div>
-        <div className={styles.footerName} aria-hidden="true" data-reveal>CaseMe</div>
       </footer>
     </div>
   );

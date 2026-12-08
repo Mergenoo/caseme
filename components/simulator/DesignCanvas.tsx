@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Canvas, FabricImage, FabricObject, IText } from "fabric";
 import { ImagePlus, RotateCw, Type } from "lucide-react";
-import { CANVAS_H, CANVAS_W, FONTS } from "@/lib/catalog";
+import { CANVAS_H, CANVAS_W, FONTS, PHONES } from "@/lib/catalog";
 import { setCanvasSource } from "@/lib/canvasBridge";
-import { DRAFT_KEY, readDraft } from "@/lib/designStorage";
+import { getSavedDraft, readDraft } from "@/lib/designStorage";
+import { createStarterLayers } from "@/lib/starterArtwork";
+import type { Starter } from "@/lib/starters";
 import { defaultConfig, useSim } from "@/lib/store";
 import CameraGuide from "./CameraGuide";
 import ColorOptions from "./ColorOptions";
@@ -51,13 +53,12 @@ function loadImageFile(file: File): Promise<string> {
   });
 }
 
-export default function DesignCanvas() {
+export default function DesignCanvas({ starter }: { starter?: Starter }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const elRef = useRef<HTMLCanvasElement>(null);
   const fabricRef = useRef<Canvas | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const uploadingRef = useRef(false);
-  const square = useSim((state) => state.phoneId === "s24ultra");
   const [selected, setSelected] = useState<FabricObject | null>(null);
   const [layers, setLayers] = useState<FabricObject[]>([]);
   const [drag, setDrag] = useState(false);
@@ -80,8 +81,8 @@ export default function DesignCanvas() {
     const controller = new AbortController();
 
     Object.assign(FabricObject.ownDefaults, {
-      cornerSize: 14, touchCornerSize: 28, transparentCorners: false, cornerColor: "#68446e",
-      cornerStyle: "circle", borderColor: "#68446e", padding: 4,
+      cornerSize: 14, touchCornerSize: 28, transparentCorners: false, cornerColor: "#3e6152",
+      cornerStyle: "circle", borderColor: "#3e6152", padding: 4,
     });
 
     const resize = new ResizeObserver(() => {
@@ -117,12 +118,22 @@ export default function DesignCanvas() {
       let config = defaultConfig;
       let notice = "";
       try {
-        const raw = localStorage.getItem(DRAFT_KEY);
+        if (starter) {
+          config = { ...defaultConfig, ...starter.config };
+          c.add(...createStarterLayers(starter));
+          notice = `${starter.name} opened. Save your changes to keep this design in this browser.`;
+        }
+        const raw = starter ? null : getSavedDraft(localStorage);
         if (raw) {
-          const { draft, missingImages } = readDraft(raw);
+          const { draft, missingImages, changedPhone } = readDraft(raw);
           await c.loadFromJSON(draft.artwork, undefined, { signal });
           config = draft.config;
-          notice = missingImages ? "Older text was restored. Upload any previous images again." : "Saved design loaded.";
+          notice = "Saved design loaded.";
+          if (changedPhone) {
+            const phone = PHONES.find(({ id }) => id === config.phoneId);
+            notice += ` Preview switched to ${phone?.name} because the previous model is no longer supported.`;
+          }
+          if (missingImages) notice += " Upload any older images again.";
         }
       } catch {
         if (signal.aborted) return;
@@ -134,7 +145,8 @@ export default function DesignCanvas() {
       c.renderAll();
       registerActions({
         serialize: () => c.toJSON(),
-        render: (width, format) => {
+        renderArtwork: () => {
+          const width = 720;
           c.backgroundColor = useSim.getState().canvasBg ?? "";
           c.renderAll();
           const result = document.createElement("canvas");
@@ -144,7 +156,7 @@ export default function DesignCanvas() {
           context.fillStyle = useSim.getState().caseColor;
           context.fillRect(0, 0, result.width, result.height);
           context.drawImage(c.lowerCanvasEl, 0, 0, result.width, result.height);
-          return result.toDataURL(`image/${format}`, 0.78);
+          return result.toDataURL("image/png");
         },
       });
       setMessage(notice);
@@ -159,7 +171,7 @@ export default function DesignCanvas() {
       fabricRef.current = null;
       void c.dispose();
     };
-  }, [bumpTexture, registerActions, setMessage, updateConfig]);
+  }, [bumpTexture, registerActions, setMessage, starter, updateConfig]);
 
   useEffect(() => {
     const c = fabricRef.current;
@@ -264,7 +276,7 @@ export default function DesignCanvas() {
         role="group"
         aria-label="Artwork placement canvas. Use the layer controls to select and transform artwork."
       >
-        <div className="artwork-canvas" ref={hostRef} data-square={square} style={{ backgroundColor: canvasBg ?? caseColor }}>
+        <div className="artwork-canvas" ref={hostRef} style={{ backgroundColor: canvasBg ?? caseColor }}>
           <canvas ref={elRef} />
           <CameraGuide />
         </div>
@@ -279,7 +291,7 @@ export default function DesignCanvas() {
             {layers.map((layer, index) => (
               <button className="studio-button" key={index} aria-pressed={layer === selected}
                 onClick={() => { fabricRef.current?.setActiveObject(layer); fabricRef.current?.requestRenderAll(); }}>
-                {layer instanceof IText ? layer.text?.slice(0, 24) || "Empty text" : `Image ${index + 1}`}
+                {layer instanceof IText ? layer.text?.slice(0, 24) || "Empty text" : `${layer instanceof FabricImage ? "Image" : "Graphic"} ${index + 1}`}
               </button>
             ))}
           </div>

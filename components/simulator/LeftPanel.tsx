@@ -1,7 +1,7 @@
 "use client";
 
 import { useShallow } from "zustand/react/shallow";
-import { CASE_TYPES, FINISHES, FINISH_SURCHARGE, PHONES, formatPrice } from "@/lib/catalog";
+import { CASE_TYPES, FINISHES, PHONES } from "@/lib/catalog";
 import { useSim } from "@/lib/store";
 import type { FinishId, PhoneModelId } from "@/lib/types";
 import ColorOptions from "./ColorOptions";
@@ -37,7 +37,7 @@ export default function LeftPanel() {
         <select value={finishId} onChange={(e) => updateConfig({ finishId: e.target.value as FinishId })}>
           {FINISHES.map((finish) => (
             <option key={finish.id} value={finish.id}>
-              {finish.name}{FINISH_SURCHARGE[finish.id] > 0 ? ` (+${formatPrice(FINISH_SURCHARGE[finish.id])})` : ""}
+              {finish.name}
             </option>
           ))}
         </select>

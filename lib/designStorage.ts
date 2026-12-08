@@ -1,19 +1,18 @@
 import { CASE_TYPES, FINISHES, PHONES } from "./catalog";
 import { defaultConfig, type CaseConfig } from "./store";
 
-export const DRAFT_KEY = "caseme:design";
-export const CART_KEY = "caseme:cart";
+export const DRAFT_KEY = "mecase:design";
+const LEGACY_DRAFT_KEY = "caseme:design";
+const RETIRED_PHONE_ID = "s24ultra";
+
+export function getSavedDraft(storage: Storage) {
+  return storage.getItem(DRAFT_KEY) ?? storage.getItem(LEGACY_DRAFT_KEY);
+}
 
 export interface Draft {
   version: 1;
   config: CaseConfig;
   artwork: Record<string, unknown>;
-}
-
-export interface CartItem {
-  id: string;
-  config: CaseConfig;
-  thumbnail: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -26,7 +25,8 @@ function isColour(value: unknown): value is string {
 
 function readConfig(value: unknown): CaseConfig | null {
   if (!isRecord(value)) return null;
-  const phone = PHONES.find(({ id }) => id === value.phoneId);
+  const phoneId = value.phoneId === RETIRED_PHONE_ID ? defaultConfig.phoneId : value.phoneId;
+  const phone = PHONES.find(({ id }) => id === phoneId);
   const style = CASE_TYPES.find(({ id }) => id === value.caseId);
   const finish = FINISHES.find(({ id }) => id === value.finishId);
   if (!phone || !style || !finish || !isColour(value.caseColor)) return null;
@@ -44,7 +44,7 @@ export function getConfig({ phoneId, caseId, finishId, caseColor, canvasBg }: Ca
   return { phoneId, caseId, finishId, caseColor, canvasBg };
 }
 
-export function readDraft(raw: string): { draft: Draft; missingImages: boolean } {
+export function readDraft(raw: string): { draft: Draft; missingImages: boolean; changedPhone: boolean } {
   const saved: unknown = JSON.parse(raw);
   if (!isRecord(saved)) throw new Error("Invalid design");
   const legacy = Array.isArray(saved.objects);
@@ -63,17 +63,6 @@ export function readDraft(raw: string): { draft: Draft; missingImages: boolean }
   return {
     draft: { version: 1, config, artwork: { ...artwork, objects } },
     missingImages: objects.length !== artwork.objects.length,
+    changedPhone: !legacy && isRecord(saved.config) && saved.config.phoneId === RETIRED_PHONE_ID,
   };
-}
-
-export function readCart(raw: string | null): CartItem[] {
-  if (!raw) return [];
-  const saved: unknown = JSON.parse(raw);
-  if (!Array.isArray(saved)) return [];
-  return saved.flatMap((item: unknown) => {
-    if (!isRecord(item) || typeof item.id !== "string" || typeof item.thumbnail !== "string" ||
-      !/^data:image\/(webp|png);base64,/.test(item.thumbnail)) return [];
-    const config = readConfig(item.config);
-    return config ? [{ id: item.id, config, thumbnail: item.thumbnail }] : [];
-  });
 }

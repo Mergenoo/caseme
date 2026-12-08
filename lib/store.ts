@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { CaseTypeId, FinishId, PhoneModelId } from "./types";
-import { CASE_TYPES, FINISH_SURCHARGE, PHONES } from "./catalog";
+import { CASE_TYPES } from "./catalog";
 
 export interface CaseConfig {
   phoneId: PhoneModelId;
@@ -22,7 +22,7 @@ interface SimState extends CaseConfig {
   textureVersion: number;
   actions: {
     serialize: () => Record<string, unknown>;
-    render: (width: number, format: "png" | "webp") => string;
+    renderArtwork: () => string;
   } | null;
   message: string;
   updateConfig: (config: Partial<CaseConfig>) => void;
@@ -44,8 +44,3 @@ export const useSim = create<SimState>((set) => ({
   registerActions: (actions) => set({ actions }),
   setMessage: (message) => set({ message }),
 }));
-
-export const selectPrice = (s: Pick<CaseConfig, "phoneId" | "caseId" | "finishId">) =>
-  PHONES.find((p) => p.id === s.phoneId)!.price +
-  CASE_TYPES.find((c) => c.id === s.caseId)!.price +
-  FINISH_SURCHARGE[s.finishId];

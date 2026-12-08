@@ -1,4 +1,4 @@
-export type PhoneModelId = "iphone16pro" | "iphone15" | "s24ultra";
+export type PhoneModelId = "iphone16pro" | "iphone15";
 export type CaseTypeId = "silicone" | "hard" | "armor" | "wallet" | "magsafe";
 export type FinishId = "matte" | "glossy" | "leather" | "transparent";
 
@@ -10,15 +10,13 @@ export interface PhoneModel {
   height: number;
   depth: number;
   radius: number;
-  price: number;
-  camera: "triple" | "dual" | "quad";
+  camera: "triple" | "dual";
 }
 
 export interface CaseType {
   id: CaseTypeId;
   name: string;
   description: string;
-  price: number;
   /** extra thickness around the phone */
   thickness: number;
   /** corner bumper bulge */

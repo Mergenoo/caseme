@@ -225,14 +225,14 @@ function PhoneWithCase() {
     g.beginPath();
     g.roundRect(W * 0.33, H - 28, W * 0.34, 6, 3);
     g.fill();
-    const cutout = phone.camera === "quad" ? 25 : 124;
+    const cutout = 124;
     g.fillStyle = "#050507";
     g.beginPath();
-    g.roundRect((W - cutout) / 2, 22, cutout, Math.min(36, cutout), 18);
+    g.roundRect((W - cutout) / 2, 22, cutout, 36, 18);
     g.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
-  }, [screenW, screenH, phone.camera]);
+  }, [screenW, screenH]);
   useEffect(() => () => screenTex.dispose(), [screenTex]);
   useEffect(() => () => screenGeo.dispose(), [screenGeo]);
   useEffect(() => () => bezelGeo.dispose(), [bezelGeo]);

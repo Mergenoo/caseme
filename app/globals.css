@@ -3,13 +3,16 @@
 @tailwind utilities;
 
 :root {
-  --paper: #f7f5f7;
-  --ink: #241b29;
-  --muted: #64596a;
-  --accent: #d9f669;
-  --frame: #eae2ed;
-  --plum: #68446e;
-  --edge: #dcd3e0;
+  --paper: #f5f5f2;
+  --ink: #222923;
+  --muted: #50594f;
+  --accent: #dfa97d;
+  --frame: #edeee8;
+  --surface: #fcfcfa;
+  --soft: #eeefe9;
+  --control-hover: #dedfd2;
+  --selection: #3e6152;
+  --edge: #d5d8cc;
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 body { background: var(--paper); color: var(--ink); }
