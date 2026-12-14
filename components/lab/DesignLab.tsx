@@ -2,11 +2,11 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Activity, AudioLines, Box, CalendarDays, Dna, FolderOpen, Link2, Maximize2, Orbit, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Activity, ArrowDownToLine, AudioLines, Box, CalendarDays, Check, ChevronDown, Dna, FolderOpen, Link2, Maximize2, Orbit, Pencil, RotateCcw, Save, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PHONES } from "@/lib/catalog";
 import {
-  breed, families, geneNames, population, readDNA, revise, scalarGenes, type AudioLayer, type CaseDNA, type Gene,
+  breed, geneNames, materials, population, readDNA, revise, type AudioLayer, type CaseDNA, type Gene,
 } from "@/lib/lab/dna";
 import type { AudioFeatures } from "@/lib/lab/audio";
 import { startJob } from "@/lib/lab/jobs";
@@ -14,7 +14,9 @@ import { connected, lifeLayer, type Member } from "@/lib/lab/layers";
 import type { CaseMesh, MeshQuality } from "@/lib/lab/mesh";
 import { emptyLab, readLab, STORAGE_KEY, type LabState } from "@/lib/lab/storage";
 import type { Result, Scenario } from "@/lib/lab/physics";
-import { PhoneSelect, Readout, Readouts, Select, Slider } from "./Fields";
+import { PhoneSelect, Readout, Readouts, Select } from "./Fields";
+import { labHref, labSections, type LabSection } from "@/lib/lab/navigation";
+import RecipeControls, { surfaces, type Surface } from "./RecipeControls";
 import type { Part, View } from "./Viewport";
 import { Specimen } from "./Specimen";
 import SoundControls, { SoundReadout } from "./SoundControls";
@@ -23,19 +25,16 @@ import ConnectedControls from "./ConnectedControls";
 import PhysicsControls, { Comparison } from "./PhysicsControls";
 
 const Viewport = dynamic(() => import("./Viewport"), { ssr: false });
-const sections = [
-  { title: "Design Studio", icon: SlidersHorizontal }, { title: "Life Timeline", icon: CalendarDays },
-  { title: "Sound Lab", icon: AudioLines }, { title: "Physics Lab", icon: Activity },
-  { title: "Connected Cases", icon: Link2 }, { title: "Evolution Lab", icon: Dna },
-  { title: "Saved Designs", icon: FolderOpen },
-] as const;
-type Section = typeof sections[number]["title"];
+const sectionIcons = {
+  studio: Box, life: CalendarDays, sound: AudioLines, physics: Activity,
+  connected: Link2, evolution: Dna, saved: FolderOpen,
+};
+const sections = Object.keys(labSections) as LabSection[];
+const cameraViews: readonly View[] = ["Orbit", "Front", "Back", "Side", "Top"];
 const geneLabels: Record<Gene, string> = {
   family: "Pattern family", density: "Density", symmetry: "Symmetry", curvature: "Curvature",
   depth: "Relief depth", complexity: "Complexity", branching: "Branching", rotation: "Orientation",
 };
-const looks = { Mineral: "#a6b6a8", Chalk: "#e1dace", Slate: "#56637b", Clay: "#b98e74" } as const;
-type Look = keyof typeof looks;
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 const phoneName = (dna: CaseDNA) => PHONES.find((p) => p.id === dna.phoneModel)!.name;
 const cache = new Map<string, CaseMesh>();
@@ -46,7 +45,7 @@ function saveFile(name: string, blob: Blob) {
 }
 
 function useMeshes(designs: CaseDNA[], quality: MeshQuality, notice: (value: string) => void) {
-  const [rendered, setRendered] = useState<{ key: string; meshes: CaseMesh[] }>();
+  const [rendered, setRendered] = useState<{ key: string; designs: CaseDNA[]; meshes: CaseMesh[] }>();
   const key = designs.map((dna) => dna.id).join("/") + "/" + quality;
   const ready = rendered?.key === key;
   useEffect(() => {
@@ -54,7 +53,7 @@ function useMeshes(designs: CaseDNA[], quality: MeshQuality, notice: (value: str
     const cacheKey = (dna: CaseDNA) => dna.id + "/" + quality;
     const missing = designs.filter((dna) => !cache.has(cacheKey(dna)));
     const publish = () => {
-      setRendered({ key, meshes: designs.map((dna) => cache.get(cacheKey(dna))!) });
+      setRendered({ key, designs, meshes: designs.map((dna) => cache.get(cacheKey(dna))!) });
       while (cache.size > 18) cache.delete(cache.keys().next().value!);
     };
     if (!missing.length) { publish(); return; }
@@ -65,24 +64,27 @@ function useMeshes(designs: CaseDNA[], quality: MeshQuality, notice: (value: str
           missing.forEach((dna, i) => cache.set(cacheKey(dna), meshes[i]));
           publish();
         }).catch((error: Error) => {
-          if (error.name !== "AbortError") { notice(error.message); setRendered({ key, meshes: [] }); }
+          if (error.name !== "AbortError") { notice(error.message); setRendered({ key, designs, meshes: [] }); }
         });
-      } catch (error) { notice((error as Error).message); setRendered({ key, meshes: [] }); }
+      } catch (error) { notice((error as Error).message); setRendered({ key, designs, meshes: [] }); }
     }, 125);
     return () => { clearTimeout(timeout); job?.cancel(); };
   }, [designs, key, notice, quality]);
-  return { meshes: ready ? rendered.meshes : undefined, pending: !ready };
+  const sameDevices = rendered?.designs.length === designs.length &&
+    rendered.designs.every((dna, i) => dna.phoneModel === designs[i].phoneModel);
+  return { frame: ready || sameDevices ? rendered : undefined, pending: !ready };
 }
 
-export default function DesignLab() {
+export default function DesignLab({ initialSection = "studio" }: { initialSection?: LabSection }) {
   const [state, setState] = useState<LabState>(emptyLab);
   const [loaded, setLoaded] = useState(false);
-  const [active, setActive] = useState<Section>("Design Studio");
+  const [activeSection, setActive] = useState(initialSection);
+  const active = labSections[activeSection];
   const [status, notice] = useState("");
   const [comparison, setComparison] = useState<CaseDNA>();
-  const [view, setView] = useState<View>("Orbit");
-  const [look, setLook] = useState<Look>("Mineral");
-  const [quality, setQuality] = useState<MeshQuality>("draft");
+  const [view, setView] = useState<View>(initialSection === "connected" ? "Back" : "Orbit");
+  const [look, setLook] = useState<Surface>("Mineral");
+  const [quality, setQuality] = useState<MeshQuality>("final");
   const [wire, setWire] = useState(false);
   const [heat, setHeat] = useState(false);
   const [scenario, setScenario] = useState<Scenario>("Corner impact");
@@ -103,13 +105,17 @@ export default function DesignLab() {
   const groupView = active === "Connected Cases" && arranged && !!group.length;
   const selectedResult = result ?? state.results[0];
   const designs = useMemo(() => groupView ? group : comparison ? [comparison, current] : [current], [groupView, group, current, comparison]);
-  const { meshes, pending } = useMeshes(designs, quality, notice);
-  const parts = useMemo<Part[]>(() => (meshes ?? []).map((mesh, i) => {
-    const dna = designs[i], region = groupView ? dna.group : undefined;
-    return { dna, mesh, angle: region?.angle ?? 0, x: region ? region.x * 1.13 : designs.length === 2 ? (i ? 0.49 : -0.49) : 0,
-      y: region ? region.y * 1.09 : 0,
-      caption: groupView ? `${i+1} · ${phoneName(dna)}` : designs.length === 2 ? (i ? "Active" : "Comparison") : phoneName(dna) };
-  }), [designs, groupView, meshes]);
+  const { frame, pending } = useMeshes(designs, quality, notice);
+  const parts = useMemo<Part[]>(() => {
+    if (!frame) return [];
+    return frame.meshes.map((mesh, i) => {
+      const dna = frame.designs[i], region = groupView ? dna.group : undefined;
+      const comparing = frame.designs.length === 2;
+      return { dna, mesh, angle: region?.angle ?? 0, x: region ? region.x * 1.13 : comparing ? (i ? 0.49 : -0.49) : 0,
+        y: region ? region.y * 1.09 : 0,
+        caption: groupView ? `${i+1} · ${phoneName(dna)}` : comparing ? (i ? "Active" : "Comparison") : phoneName(dna) };
+    });
+  }, [frame, groupView]);
   const issues = Array.from(new Set(parts.flatMap(({ mesh }) => mesh.issues)));
   const currentMesh = parts.find((p) => p.dna.id === current.id)?.mesh;
   const specimens = state.populations[Math.min(generation, state.populations.length - 1)] ?? [];
@@ -136,10 +142,15 @@ export default function DesignLab() {
   useEffect(() => () => exportJob.current?.cancel(), []);
 
   const updateCurrent = useCallback((dna: CaseDNA) => setState((value) => ({ ...value, current: dna })), []);
-  function changeSection(section: Section) {
+  function changeSection(section: LabSection) {
     setActive(section); setComparison(undefined);
-    if (section === "Connected Cases") { setArranged(true); setView("Back"); }
+    window.history.replaceState(null, "", labHref(section));
+    if (section === "connected") { setArranged(true); setView("Back"); }
     else setView("Orbit");
+  }
+  function inspectStructure() {
+    changeSection("physics");
+    setHeat(true);
   }
   function updateAudio(audio: AudioLayer | undefined) {
     setState((value) => ({ ...value, current: revise(value.current, { audio }) }));
@@ -221,15 +232,24 @@ export default function DesignLab() {
     <aside className="lab-sidebar">
       <Link href="/" className="lab-brand"><Box size={20} aria-hidden="true" />mecase</Link>
       <p className="lab-workspace-label">Generative workspace</p>
-      <nav aria-label="Generation tools">{sections.map(({ title, icon: Icon }) =>
-        <button key={title} aria-current={active === title ? "page" : undefined} onClick={() => changeSection(title)}><Icon size={17} />{title}</button>)}</nav>
-      <Link href="/case-simulator" className="lab-artwork-link">Open artwork studio ↗</Link>
+      <nav aria-label="Generation tools">{sections.map((section) => {
+        const Icon = sectionIcons[section];
+        return <button key={section} aria-current={activeSection === section ? "page" : undefined} onClick={() => changeSection(section)}>
+          <Icon size={17} aria-hidden="true" />{labSections[section]}
+        </button>;
+      })}</nav>
+      <Link href="/case-simulator" className="lab-artwork-link"><Pencil size={16} aria-hidden="true" />Original Artwork Studio</Link>
     </aside>
     <header className="lab-header">
-      <div><h1>{active}</h1><p>{groupView ? `${group.length} cases · ${group[0].group?.mode}` : `${phoneName(current)} · ${current.id}`}</p></div>
+      <div className="lab-title"><div><h1>{active}</h1><p>{groupView ? `${group.length} cases · ${group[0].group?.mode}` : current.id}</p></div>
+        {active === "Design Studio" ? <PhoneSelect value={current.phoneModel} onChange={(phoneModel) => {
+          if (current.group) { notice("Detach the case in Connected Cases before changing its phone model."); return; }
+          updateCurrent(revise(current, { phoneModel }));
+        }} /> : !groupView && <span className="lab-device">{phoneName(current)}</span>}
+      </div>
       <div className="lab-actions">
-        <button aria-pressed={favorite} disabled={!loaded} onClick={() => toggleFavorite(current)}>{favorite ? "Saved" : "Save design"}</button>
-        <details className="lab-export"><summary className="lab-button lab-primary">{exporting ? "Preparing export…" : "Export"}</summary>
+        <button aria-pressed={favorite} disabled={!loaded} onClick={() => toggleFavorite(current)}><Save size={15} aria-hidden="true" />{favorite ? "Saved" : "Save design"}</button>
+        <details className="lab-export"><summary className="lab-button lab-primary"><ArrowDownToLine size={15} aria-hidden="true" />{exporting ? "Preparing export…" : "Export"}<ChevronDown size={13} aria-hidden="true" /></summary>
           <div className="lab-export-menu">
             <button disabled={!canExport} onClick={() => exportMesh("stl")}>Active case STL</button>
             <button disabled={!canExport} onClick={() => exportMesh("3mf")}>Active case 3MF</button>
@@ -245,7 +265,7 @@ export default function DesignLab() {
       <section className="lab-preview" ref={previewRef} aria-label="Case preview">
         <div className="lab-view-toolbar">
           <div className="lab-actions" role="group" aria-label="Camera view">
-            {(["Orbit", "Back", "Front", "Side"] as const).map((name) =>
+            {cameraViews.map((name) =>
               <button key={name} aria-pressed={view === name} onClick={() => { setView(name); setReset((v) => v+1); }}>
                 {name === "Orbit" && <Orbit size={14} />} {name}
               </button>)}
@@ -260,19 +280,32 @@ export default function DesignLab() {
           </div>
         </div>
         <div className="lab-stage" aria-busy={pending}>
-          {!!parts.length && <Viewport parts={parts} view={view} color={looks[look]} wireframe={wire} scenario={active === "Physics Lab" && heat ? scenario : undefined} reset={reset} />}
-          {pending && <p className="lab-stage-state">Building mesh…</p>}
+          {!!parts.length && <Viewport parts={parts} view={view} color={surfaces[look]} wireframe={wire} scenario={active === "Physics Lab" && heat ? scenario : undefined} reset={reset} />}
+          {pending && <p className={`lab-stage-state${parts.length ? " lab-stage-updating" : ""}`}>Building mesh…</p>}
           {!pending && !parts.length && <p className="lab-stage-state">Mesh preview unavailable.</p>}
           {parts.length > 1 && <div className="lab-part-labels">{parts.map((part, i) => <span key={i}>{part.caption}</span>)}</div>}
           {active === "Physics Lab" && heat && <div className="lab-heat">Lower <i /><i /><i /><i /> Higher estimated load</div>}
         </div>
         <div className="lab-view-footer">
-          <label>Surface <select value={look} onChange={(e) => setLook(e.target.value as Look)}>{Object.keys(looks).map((name) => <option key={name}>{name}</option>)}</select></label>
           <button aria-pressed={wire} onClick={() => setWire(!wire)}>Wireframe</button>
           <button aria-pressed={quality === "final"} title="Inspect the resolution used for downloads" onClick={() => setQuality((value) => value === "draft" ? "final" : "draft")}>Final resolution</button>
           {comparison && <button onClick={() => setComparison(undefined)}>Close comparison</button>}
         </div>
       </section>
+      {active === "Design Studio" && <div className="lab-metrics" aria-label="Mesh measurements">
+        <div className="lab-mesh-state">
+          {currentMesh && !issues.length ? <Check size={17} aria-hidden="true" /> : <Box size={17} aria-hidden="true" />}
+          <div><strong>{pending ? "Building model" : issues.length ? "Review mesh" : currentMesh ? "Model ready" : "No mesh available"}</strong>
+            <small>{currentMesh && !issues.length ? "Topology checks passed" : "Prototype geometry"}</small></div>
+        </div>
+        {currentMesh && <Readouts>
+          <Readout label="Volume" value={`${currentMesh.volume.toFixed(2)} cm³`} />
+          <Readout label={`Est. mass (${current.material})`} value={`${(currentMesh.volume * materials[current.material]).toFixed(1)} g`} />
+          <Readout label="Min. wall estimate" value={`${currentMesh.minWall.toFixed(2)} mm`} />
+          <Readout label="Triangles" value={(currentMesh.triangles.length / 3).toLocaleString("en-US")} />
+        </Readouts>}
+        <button onClick={inspectStructure}><ShieldCheck size={15} aria-hidden="true" /> Inspect structure</button>
+      </div>}
       <p className="lab-status" role="status">{issues.length ? issues.join(" ") : status || (parts.length ? "Mesh topology checks passed · prototype dimensions" : "Preparing the workspace…")}</p>
       <section className="lab-shelf" aria-label={shelf}>
         <div className="lab-shelf-heading"><h2>{shelf}</h2>
@@ -283,9 +316,8 @@ export default function DesignLab() {
         </div>
         {active === "Design Studio" && (currentMesh ? <Readouts>
           <Readout label="Bounds" value={`${currentMesh.width.toFixed(1)} × ${currentMesh.height.toFixed(1)} × ${currentMesh.depth.toFixed(1)} mm`} />
-          <Readout label="Material volume" value={`${currentMesh.volume.toFixed(2)} cm³`} />
-          <Readout label="Minimum wall estimate" value={`${currentMesh.minWall.toFixed(2)} mm`} />
-          <Readout label="Triangles" value={(currentMesh.triangles.length / 3).toLocaleString("en-US")} />
+          <Readout label="Resolution" value={quality === "draft" ? "Draft preview" : "Final mesh"} />
+          <Readout label="Components" value={String(currentMesh.components)} />
         </Readouts> : <p className="lab-help">Measurements appear when the mesh is ready.</p>)}
         {active === "Sound Lab" && <SoundReadout features={features ?? current.audio} />}
         {active === "Physics Lab" && (selectedResult ? <>
@@ -332,20 +364,8 @@ export default function DesignLab() {
       </section>
     </section>
     <aside className={`lab-inspector ${active === "Design Studio" ? "lab-recipe" : ""}`} aria-label={`${active} controls`}>
-      <h2>{active === "Design Studio" ? "Case recipe" : active === "Evolution Lab" ? "Breeding controls" : active === "Saved Designs" ? "Library settings" : "Generation settings"}</h2>
-      {active === "Design Studio" && <div className="lab-stack">
-        <PhoneSelect value={current.phoneModel} onChange={(phoneModel) => {
-          if (current.group) { notice("Detach the case in Connected Cases before changing its phone model."); return; }
-          updateCurrent(revise(current, { phoneModel }));
-        }} />
-        <Select label="Pattern family" value={current.genes.family} options={families} onChange={(family) => updateCurrent(revise(current, { genes: { ...current.genes, family } }))} />
-        <button onClick={() => updateCurrent(revise(current, { seed: seed() }))}>Regenerate pattern</button>
-        {scalarGenes.map((gene) => <Slider key={gene} label={geneLabels[gene]} value={current.genes[gene]} onChange={(value) =>
-          updateCurrent(revise(current, { genes: { ...current.genes, [gene]: value } }))} />)}
-        <Readouts><Readout label="Generator" value={current.generatorVersion} /><Readout label="Generation" value={String(current.generation)} />
-          <Readout label="Applied layers" value={[current.audio && "Sound", current.life.length && "Life", current.group && "Connected"].filter(Boolean).join(", ") || "Pattern"} /></Readouts>
-        {current.group && <p className="lab-help">The shared composition controls the base pattern. Detach the case to edit its independent pattern.</p>}
-      </div>}
+      {active !== "Design Studio" && <h2>{active === "Evolution Lab" ? "Breeding controls" : active === "Saved Designs" ? "Library settings" : "Generation settings"}</h2>}
+      {active === "Design Studio" && <RecipeControls dna={current} update={updateCurrent} surface={look} onSurface={setLook} inspect={inspectStructure} />}
       {active === "Life Timeline" && <LifeControls events={state.events}
         onChange={(events) => setState((draft) => ({ ...draft, events }))} generate={version} notice={notice} />}
       <SoundControls key={soundSession} active={active === "Sound Lab"} layer={current.audio} features={features} setFeatures={setFeatures} onApply={updateAudio} notice={notice} />

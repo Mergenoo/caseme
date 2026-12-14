@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { Component, useEffect, useMemo, useRef, useState, type ElementRef, type ReactNode } from "react";
 import { BufferAttribute, BufferGeometry, Color } from "three";
 import type { CaseDNA } from "@/lib/lab/dna";
@@ -9,7 +9,7 @@ import type { CaseMesh } from "@/lib/lab/mesh";
 import { stressAt, type Scenario } from "@/lib/lab/physics";
 
 export type Part = { dna: CaseDNA; mesh: CaseMesh; x: number; y: number; angle: number; caption: string };
-export type View = "Orbit" | "Back" | "Front" | "Side";
+export type View = "Orbit" | "Back" | "Front" | "Side" | "Top";
 export const heatPalette = ["#3455bb", "#42a778", "#efcf55", "#ce4543"];
 
 function Solid({ part, color, wireframe, stress }: { part: Part; color: string; wireframe: boolean; stress?: Scenario }) {
@@ -45,7 +45,7 @@ function Camera({ view, horizontal, vertical, reset }: { view: View; horizontal:
   const distance = Math.max(horizontal / aspect, vertical) * 3.88;
   const controls = useRef<ElementRef<typeof OrbitControls>>(null);
   useEffect(() => {
-    const poses = { Orbit: [0.36, 0.3, 1], Back: [0, 0, 1.06], Front: [0, 0, -1.06], Side: [1.06, 0, 0] };
+    const poses = { Orbit: [-0.47, 0.19, 1], Back: [0, 0, 1.06], Front: [0, 0, -1.06], Side: [1.06, 0, 0], Top: [0, 1.06, 0.0001] };
     const [x,y,z] = poses[view];
     camera.position.set(x * distance, y * distance, 0.06 + z * distance);
     controls.current?.target.set(0, 0, 0.06);
@@ -119,11 +119,14 @@ export default function Viewport({ parts, view, color, wireframe, scenario, rese
     <Boundary fallback={flat}>
       <Canvas className="lab-webgl" frameloop="demand" dpr={[1, 1.8]} camera={{ fov: 34, near: 0.03, far: 80 }}
         aria-label="Interactive 3D case workspace" fallback={flat}>
-        <hemisphereLight args={["#f9faf3", "#6c7468", 2.0]} />
-        <directionalLight position={[-3.3, 4, 2.6]} intensity={2.15} />
+        <hemisphereLight args={["#faf5e8", "#53584a", 1.65]} />
+        <directionalLight position={[-3.3, 4, 2.6]} intensity={2.25} />
         <directionalLight position={[3, -2, -3]} intensity={1.15} />
+        {!wireframe && !scenario && view === "Orbit" && <ContactShadows key={parts.map((part) => part.dna.id).join("-")}
+          position={[0, -vertical, 0.075]} opacity={0.52} width={horizontal * 3.1} height={2.3}
+          blur={2.8} far={1.8} resolution={256} frames={1} />}
         <Camera view={view} horizontal={horizontal} vertical={vertical} reset={reset} />
-        {parts.map((part, i) => <Solid key={part.dna.id + i} part={part} color={color} wireframe={wireframe} stress={scenario} />)}
+        {parts.map((part, i) => <Solid key={part.dna.id + i} part={view === "Orbit" && parts.length === 1 ? { ...part, angle: part.angle - 0.105 } : part} color={color} wireframe={wireframe} stress={scenario} />)}
       </Canvas>
     </Boundary>
   ) : flat;

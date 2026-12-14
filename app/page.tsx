@@ -1,30 +1,37 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowRight, ArrowUpRight, Plus } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, CalendarDays, CirclePlay, Dna, Infinity as InfinityIcon, Layers3, Link2, Plus } from "lucide-react";
 import { PHONES } from "@/lib/catalog";
+import { designLabPath, labHref, labSections } from "@/lib/lab/navigation";
 import { STARTERS, STUDIO_PATH, starterHref, starterImage } from "@/lib/starters";
 import LandingMotion from "./LandingMotion";
-import StarterPreview from "./StarterPreview";
 import styles from "./landing.module.css";
 
 export const metadata: Metadata = {
-  title: "Mecase | Design your own iPhone case",
-  description: "Make a phone case with your own photos, text, and colors. Try an editable starter design, preview your case in 3D, and export the artwork.",
+  title: "Mecase | Generative phone case studio",
+  description: "Turn memories, sound, and patterns into original iPhone case geometry. Create in five generative labs, preview in 3D, and export your design.",
 };
 
+const labs = [
+  { key: "life", icon: CalendarDays, description: "Turn memories, places, and milestones into relief." },
+  { key: "sound", icon: AudioLines, description: "Convert music or your voice into 3D geometry." },
+  { key: "physics", icon: Activity, description: "Explore trade-offs in strength, weight, and material." },
+  { key: "connected", icon: Link2, description: "Create one continuous design across several phones." },
+  { key: "evolution", icon: Dna, description: "Breed and mutate patterns with Case DNA." },
+] as const;
+
 const steps = [
-  { title: "Pick your phone", detail: "Choose a model, case style, and finish. The preview updates as you go." },
-  { title: "Make it yours", detail: "Upload a photo, add text, or change the artwork in a starter design. Each layer can move, scale, and rotate." },
-  { title: "Check the placement", detail: "Turn your case in 3D to see how the design sits around the cameras and edges, then download the artwork as a PNG." },
+  { title: "Choose your phone", detail: "Pick a supported iPhone and a pattern family, or open a lab to start from sound, memories, or a shared composition." },
+  { title: "Shape the surface", detail: "Adjust the relief and turn the live model to inspect the shell, camera opening, and edges." },
+  { title: "Save or export", detail: "Keep the recipe as Case DNA, or export an STL or 3MF mesh for fit and print trials." },
 ];
 
 const supportedPhones = new Intl.ListFormat("en", { type: "conjunction" }).format(PHONES.map(({ name }) => name));
-
 const questions = [
   { title: "Which phones can I design for?", detail: `The studio supports ${supportedPhones}.` },
-  { title: "Where is my design saved?", detail: "Save design keeps your latest draft in this browser. Your photos are processed on your device. Download PNG exports a copy of your artwork." },
-  { title: "How do I get a printed case?", detail: "Download the artwork from the studio and check the print dimensions and file requirements with your case printer." },
+  { title: "Where are my designs saved?", detail: "Saved designs stay in this browser. Export Case DNA to keep a portable recipe for your generative case." },
+  { title: "What can I export?", detail: "The Design Lab exports STL, 3MF, and Case DNA. The Original Artwork Studio exports PNG artwork. Check the prototype dimensions and fit before printing a shell." },
 ];
 
 export default function Home() {
@@ -33,49 +40,75 @@ export default function Home() {
       <LandingMotion />
       <a href="#main" className={styles.skip}>Skip to content</a>
       <header className={styles.header}>
-        <Link href="/" className={styles.brand} aria-label="Mecase home">
-          <span className={styles.mark} aria-hidden="true" /> mecase
-        </Link>
+        <Link href="/" className={styles.brand} aria-label="Mecase home"><Box size={24} aria-hidden="true" />mecase</Link>
         <nav aria-label="Main navigation" className={styles.navigation}>
-          <Link href={STUDIO_PATH}>Artwork studio</Link>
-          <a href="#starters">Starter designs</a>
-          <a href="#how-it-works">How it works</a>
+          <a href="#labs">Generative Design Lab</a>
+          <a href="#starters">Starter Designs</a>
+          <a href="#how-it-works">How It Works</a>
         </nav>
-        <Link href="/design-lab" className={styles.headerAction}>Open Design Lab <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link href={designLabPath} className={styles.headerAction}>Open design studio <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </header>
 
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-heading">
-          <div className={styles.heroCopy}>
-            <h1 id="hero-heading" data-reveal>Make a case<br /> of your own.</h1>
-            <p data-reveal>Turn sounds, memories, and patterns into an iPhone case. Preview the design in 3D and export the mesh.</p>
-            <div className={styles.heroActions} data-reveal>
-              <Link href="/design-lab" className={styles.primary}>Start designing <ArrowUpRight size={19} aria-hidden="true" /></Link>
-              <a href="#starters" className={styles.heroSecondary}>
-                Browse starters <ArrowDown size={16} aria-hidden="true" />
-              </a>
+          <div className={styles.heroCopy} data-reveal>
+            <span className={styles.eyebrow}>Generative phone case studio</span>
+            <h1 id="hero-heading">Designed by you.<br />Generated <em>differently.</em></h1>
+            <p>Turn your life, music, ideas, and data into a one-of-a-kind phone case with generative design.</p>
+            <div className={styles.heroActions}>
+              <Link href={designLabPath} className={styles.primary}>Open design studio <ArrowUpRight size={18} aria-hidden="true" /></Link>
+              <a href="#how-it-works" className={styles.heroSecondary}><CirclePlay size={22} aria-hidden="true" /> See how it works</a>
             </div>
+            <ul className={styles.heroFacts} aria-label="Studio features">
+              <li><Box size={21} aria-hidden="true" /><span><strong>5 creative labs</strong><small>Start from what inspires you</small></span></li>
+              <li><InfinityIcon size={21} aria-hidden="true" /><span><strong>Case DNA</strong><small>Save, remix, and combine</small></span></li>
+              <li><Layers3 size={21} aria-hidden="true" /><span><strong>3D export</strong><small>Download STL or 3MF</small></span></li>
+            </ul>
           </div>
-          <StarterPreview />
+          <div className={styles.heroVisual} data-reveal>
+            <Image src="/lab/case-collection.jpg" alt="Three sculpted phone cases in ivory, sage, and charcoal on a limestone pedestal" fill priority sizes="(max-width: 550px) 100vw, 55vw" />
+          </div>
+        </section>
+
+        <section id="labs" className={styles.labs} aria-labelledby="labs-heading">
+          <div className={styles.sectionIntro}>
+            <div><span className={styles.eyebrow}>The generative labs</span><h2 id="labs-heading">Five ways to create<br />your case.</h2></div>
+            <p>From your daily life to your favorite song, each lab turns something personal into a physical design.</p>
+          </div>
+          <ul className={styles.labGrid}>
+            {labs.map(({ key, icon: Icon, description }) => (
+              <li key={key} data-reveal>
+                <Link href={labHref(key)} className={styles.labCard}>
+                  <span className={styles.labImage} aria-hidden="true" />
+                  <div className={styles.labCardBody}>
+                    <Icon size={20} aria-hidden="true" />
+                    <div><h3>{labSections[key]}</h3><p>{description}</p></div>
+                    <ArrowUpRight size={15} className={styles.labArrow} aria-hidden="true" />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className={styles.labLinks}>
+            <Link href={labHref("saved")}>Saved designs <ArrowRight size={15} aria-hidden="true" /></Link>
+            <Link href={STUDIO_PATH}>Original Artwork Studio <ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
         </section>
 
         <section id="starters" className={styles.starters} aria-labelledby="starters-heading">
           <div className={styles.sectionIntro}>
-            <h2 id="starters-heading" data-reveal>Starter designs</h2>
-            <p data-reveal>Open a design in the studio and make it your own. The colors, graphics, and lettering are editable.</p>
+            <h2 id="starters-heading">Starter designs</h2>
+            <p>Start with a finished composition and edit its colors, graphics, and lettering in the Original Artwork Studio.</p>
           </div>
           <ul className={styles.gallery}>
             {STARTERS.map((starter) => (
               <li key={starter.id} data-reveal>
-                <Link href={starterHref(starter)} className={styles.galleryLink} aria-label={`Edit ${starter.name} in the studio`}>
+                <Link href={starterHref(starter)} className={styles.galleryLink} aria-label={`Edit ${starter.name} in the artwork studio`}>
                   <div className={styles.galleryImage} style={{ backgroundColor: starter.stage }}>
                     <Image src={starterImage(starter)} alt="" fill sizes="(max-width: 540px) 90vw, 31vw" unoptimized />
                   </div>
                   <div className={styles.galleryLabel}>
-                    <div>
-                      <h3>{starter.name}</h3>
-                      <p>{starter.description}</p>
-                    </div>
+                    <div><h3>{starter.name}</h3><p>{starter.description}</p></div>
                     <ArrowUpRight size={22} aria-hidden="true" />
                   </div>
                 </Link>
@@ -86,44 +119,23 @@ export default function Home() {
 
         <section id="how-it-works" className={styles.process} aria-labelledby="process-heading">
           <div className={styles.processInner}>
-            <div>
-              <h2 id="process-heading" data-reveal>How it works</h2>
-              <Link href={STUDIO_PATH} className={styles.processLink} data-reveal>Open artwork studio <ArrowRight size={18} aria-hidden="true" /></Link>
-            </div>
-            <ol className={styles.steps}>
-              {steps.map(({ title, detail }) => (
-                <li key={title}>
-                  <h3 data-reveal>{title}</h3>
-                  <p data-reveal>{detail}</p>
-                </li>
-              ))}
-            </ol>
+            <div><h2 id="process-heading">How it works</h2><Link href={designLabPath} className={styles.processLink}>Open design studio <ArrowRight size={18} aria-hidden="true" /></Link></div>
+            <ol className={styles.steps}>{steps.map(({ title, detail }) => <li key={title}><h3>{title}</h3><p>{detail}</p></li>)}</ol>
           </div>
         </section>
 
         <section id="faq" className={styles.faq} aria-labelledby="faq-heading">
-          <h2 id="faq-heading" data-reveal>Good to know</h2>
+          <h2 id="faq-heading">Good to know</h2>
           <div className={styles.questions}>
-            {questions.map(({ title, detail }) => (
-              <details key={title} data-reveal>
-                <summary>{title}<Plus size={23} aria-hidden="true" /></summary>
-                <p>{detail}</p>
-              </details>
-            ))}
+            {questions.map(({ title, detail }) => <details key={title}><summary>{title}<Plus size={18} aria-hidden="true" /></summary><p>{detail}</p></details>)}
           </div>
         </section>
       </main>
 
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <Link href="/" className={styles.brand} aria-label="Mecase home" data-reveal>
-            <span className={styles.mark} aria-hidden="true" /> mecase
-          </Link>
-          <nav aria-label="Footer navigation" data-reveal>
-            <Link href="/design-lab">Design Lab</Link>
-            <a href="#starters">Starter designs</a>
-            <a href="#faq">FAQs</a>
-          </nav>
+          <Link href="/" className={styles.brand} aria-label="Mecase home"><Box size={24} aria-hidden="true" />mecase</Link>
+          <nav aria-label="Footer navigation"><Link href={designLabPath}>Design Lab</Link><Link href={STUDIO_PATH}>Artwork Studio</Link><a href="#faq">FAQs</a></nav>
         </div>
       </footer>
     </div>
