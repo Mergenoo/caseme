@@ -21,7 +21,7 @@
 .brand svg { flex: none; }
 .navigation, .footer nav { display: flex; gap: clamp(17px, 3vw, 43px); align-items: center; font-size: 13px; font-weight: 620; }
 .navigation a { white-space: nowrap; }
-.navigation a:hover, .footer nav a:hover, .heroSecondary:hover, .processLink:hover, .labLinks a:hover { text-decoration: underline; text-underline-offset: .23em; }
+.navigation a:hover, .footer nav a:hover, .heroSecondary:hover, .labLinks a:hover { text-decoration: underline; text-underline-offset: .23em; }
 .headerAction, .primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 43px; padding: 9px 16px; border-radius: 6px; white-space: nowrap;
@@ -56,7 +56,7 @@
 .hero h1 em { font-weight: inherit; }
 .heroCopy > p { max-width: 44ch; color: var(--muted); font-size: clamp(16px, 1.33vw, 20px); line-height: 1.35; }
 .heroActions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 5px; }
-.heroSecondary, .processLink { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 670; }
+.heroSecondary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 670; }
 .heroFacts { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 14px; }
 .heroFacts li { display: flex; align-items: flex-start; gap: 7px; }
 .heroFacts strong, .heroFacts small { display: block; }
@@ -86,27 +86,31 @@
 .labArrow { align-self: center; }
 .labLinks { display: flex; flex-wrap: wrap; gap: 8px 23px; margin-top: 13px; }
 .labLinks a { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-weight: 650; font-size: 13px; }
-.starters { padding-block: 32px 60px; }
-.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
-.galleryLink { display: block; }
-.galleryImage { position: relative; overflow: hidden; aspect-ratio: 1.35; border-radius: 6px; }
-.galleryImage img { object-fit: contain; padding: 8% 15%; transition: transform 250ms ease; }
-.galleryLink:hover img { transform: scale(1.055); }
-.galleryLabel { display: flex; justify-content: space-between; align-items: start; gap: 9px; padding-top: 11px; }
-.galleryLabel svg { flex: none; }
-.galleryLabel p { margin-top: 4px; color: var(--muted); }
+.starters { padding-block: clamp(27px, 3vw, 51px); }
+.gallery, .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gallery li { display: grid; }
+.galleryLink { overflow: hidden; border-radius: 7px; border: 1px solid var(--line); background: #f9f6f0; }
+.galleryLink:hover { background: #edf5cb; }
+.galleryImage { position: relative; overflow: hidden; aspect-ratio: 1.74; background: #dfd8cd; }
+.galleryImage img { object-fit: cover; transition: transform 250ms ease; }
+.galleryLink:hover img { transform: scale(1.04); }
+.galleryLabel { display: flex; justify-content: space-between; align-items: start; gap: 9px; padding: 14px; }
+.galleryLabel svg { flex: none; box-sizing: content-box; border-radius: 50%; padding: 5px; background: var(--lime); }
+.galleryLabel p { margin-top: 4px; color: var(--muted); font-size: 14px; }
 .galleryLabel h3, .steps h3 { font-size: clamp(18px, 1.8vw, 24px); font-weight: 720; letter-spacing: -.035em; line-height: 1.13; }
 .process { background: #eae5dc; }
-.processInner, .faq { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 23px clamp(18px, 4vw, 60px); padding-block: clamp(39px, 5vw, 77px); }
-.processLink { margin-top: 10px; }
-.steps { display: grid; gap: 22px; }
-.steps li { display: grid; grid-template-columns: minmax(118px, .62fr) minmax(0, 1fr); align-items: baseline; gap: 7px 18px; }
+.processInner { padding-block: clamp(31px, 4vw, 58px); }
+.processHeader { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 13px; margin-bottom: 18px; }
+.steps li { padding: clamp(14px, 2vw, 25px); background: var(--paper); border-radius: 7px; }
+.steps li > svg { margin-bottom: 10px; }
+.steps p { margin-top: 6px; max-width: 34ch; }
 .steps p, .questions p { color: var(--muted); }
-.questions { display: grid; gap: 6px; }
-.questions details { background: #ede8df; padding: 0 14px; border-radius: 4px; }
-.questions summary { list-style: none; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 9px; font-weight: 680; }
+.faq { display: grid; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); gap: 23px clamp(18px, 4vw, 60px); padding-block: clamp(30px, 4vw, 57px); }
+.questions { border-top: 1px solid var(--line); }
+.questions details { border-bottom: 1px solid var(--line); }
+.questions summary { list-style: none; min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 9px; padding-block: 9px; font-weight: 680; }
 .questions summary::-webkit-details-marker { display: none; }
-.questions summary svg { flex: none; }
+.questions summary svg { flex: none; box-sizing: content-box; padding: 5px; background: #eaf4be; border-radius: 50%; }
 .questions details[open] summary svg { transform: rotate(45deg); }
 .questions details p { max-width: 60ch; padding: 0 18px 13px 0; }
 .footer { background: var(--ink); color: var(--paper); }
@@ -131,8 +135,7 @@
   .heroVisual::after { width: 24px; }
   .sectionIntro { grid-template-columns: 1fr; }
   .labGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .steps li { display: block; }
-  .steps p { margin-top: 5px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 550px) {
   .hero { grid-template-columns: 1fr; }
@@ -148,8 +151,8 @@
   .labs, .starters { padding-block: 24px 34px; }
   .labGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .labImage { aspect-ratio: 2.05; }
-  .gallery { grid-template-columns: 1fr; gap: 18px; }
-  .processInner, .faq { grid-template-columns: 1fr; }
+  .gallery, .steps, .faq { grid-template-columns: 1fr; gap: 12px; }
+  .faq h2 { margin-bottom: 4px; }
   .footerInner { align-items: flex-start; flex-direction: column; }
 }
 @media (max-width: 365px) {

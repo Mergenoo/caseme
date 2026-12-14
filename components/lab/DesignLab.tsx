@@ -16,6 +16,7 @@ import { emptyLab, readLab, STORAGE_KEY, type LabState } from "@/lib/lab/storage
 import type { Result, Scenario } from "@/lib/lab/physics";
 import { PhoneSelect, Readout, Readouts, Select } from "./Fields";
 import { labHref, labSections, type LabSection } from "@/lib/lab/navigation";
+import { presetDNA, type LabPreset } from "@/lib/lab/presets";
 import RecipeControls, { surfaces, type Surface } from "./RecipeControls";
 import type { Part, View } from "./Viewport";
 import { Specimen } from "./Specimen";
@@ -75,15 +76,16 @@ function useMeshes(designs: CaseDNA[], quality: MeshQuality, notice: (value: str
   return { frame: ready || sameDevices ? rendered : undefined, pending: !ready };
 }
 
-export default function DesignLab({ initialSection = "studio" }: { initialSection?: LabSection }) {
-  const [state, setState] = useState<LabState>(emptyLab);
+export default function DesignLab({ initialSection = "studio", starter }: { initialSection?: LabSection; starter?: LabPreset }) {
+  const starterRecipe = useMemo(() => starter ? presetDNA(starter) : undefined, [starter]);
+  const [state, setState] = useState<LabState>(() => starterRecipe ? { ...emptyLab, current: starterRecipe } : emptyLab);
   const [loaded, setLoaded] = useState(false);
   const [activeSection, setActive] = useState(initialSection);
   const active = labSections[activeSection];
   const [status, notice] = useState("");
   const [comparison, setComparison] = useState<CaseDNA>();
   const [view, setView] = useState<View>(initialSection === "connected" ? "Back" : "Orbit");
-  const [look, setLook] = useState<Surface>("Mineral");
+  const [look, setLook] = useState<Surface>(starter?.surface ?? "Mineral");
   const [quality, setQuality] = useState<MeshQuality>("final");
   const [wire, setWire] = useState(false);
   const [heat, setHeat] = useState(false);
@@ -126,14 +128,23 @@ export default function DesignLab({ initialSection = "studio" }: { initialSectio
   useEffect(() => {
     try {
       const saved = readLab(localStorage.getItem(STORAGE_KEY));
-      setState(saved); setGeneration(saved.populations.length - 1);
+      setState(starterRecipe ? { ...saved, current: starterRecipe } : saved);
+      setGeneration(saved.populations.length - 1);
+      if (starter) notice(`${starter.name} starter loaded.`);
     } catch {
       recognized.current = false;
-      setState({ ...emptyLab, salt: crypto.randomUUID() });
+      setState({ ...emptyLab, current: starterRecipe ?? emptyLab.current, salt: crypto.randomUUID() });
       notice("Local lab data could not be read. This session is temporary until local data is reset.");
     }
+    if (starter) {
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("starter") === starter.slug) {
+        url.searchParams.delete("starter");
+        window.history.replaceState(null, "", url);
+      }
+    }
     setLoaded(true);
-  }, []);
+  }, [starter, starterRecipe]);
   useEffect(() => {
     if (!loaded || !recognized.current) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }

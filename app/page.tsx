@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, CalendarDays, CirclePlay, Dna, Infinity as InfinityIcon, Layers3, Link2, Plus } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, AudioLines, Box, CalendarDays, CirclePlay, Dna, Download, Infinity as InfinityIcon, Layers3, Link2, Plus, Smartphone, Waves } from "lucide-react";
 import { PHONES } from "@/lib/catalog";
 import { designLabPath, labHref, labSections } from "@/lib/lab/navigation";
-import { STARTERS, STUDIO_PATH, starterHref, starterImage } from "@/lib/starters";
+import { patternPresets, presetHref } from "@/lib/lab/presets";
+import { STUDIO_PATH } from "@/lib/starters";
 import LandingMotion from "./LandingMotion";
 import styles from "./landing.module.css";
 
@@ -22,9 +23,9 @@ const labs = [
 ] as const;
 
 const steps = [
-  { title: "Choose your phone", detail: "Pick a supported iPhone and a pattern family, or open a lab to start from sound, memories, or a shared composition." },
-  { title: "Shape the surface", detail: "Adjust the relief and turn the live model to inspect the shell, camera opening, and edges." },
-  { title: "Save or export", detail: "Keep the recipe as Case DNA, or export an STL or 3MF mesh for fit and print trials." },
+  { icon: Smartphone, title: "Choose your phone", detail: "Pick a supported iPhone and a pattern family, or open a lab to start from sound, memories, or a shared composition." },
+  { icon: Waves, title: "Shape the surface", detail: "Adjust the relief and turn the live model to inspect the shell, camera opening, and edges." },
+  { icon: Download, title: "Save or export", detail: "Keep the recipe as Case DNA, or export an STL or 3MF mesh for fit and print trials." },
 ];
 
 const supportedPhones = new Intl.ListFormat("en", { type: "conjunction" }).format(PHONES.map(({ name }) => name));
@@ -98,18 +99,18 @@ export default function Home() {
         <section id="starters" className={styles.starters} aria-labelledby="starters-heading">
           <div className={styles.sectionIntro}>
             <h2 id="starters-heading">Starter designs</h2>
-            <p>Start with a finished composition and edit its colors, graphics, and lettering in the Original Artwork Studio.</p>
+            <p>Pick a sculpted case and make it yours. Each starter opens as an editable 3D recipe in the Design Studio.</p>
           </div>
           <ul className={styles.gallery}>
-            {STARTERS.map((starter) => (
-              <li key={starter.id} data-reveal>
-                <Link href={starterHref(starter)} className={styles.galleryLink} aria-label={`Edit ${starter.name} in the artwork studio`}>
-                  <div className={styles.galleryImage} style={{ backgroundColor: starter.stage }}>
-                    <Image src={starterImage(starter)} alt="" fill sizes="(max-width: 540px) 90vw, 31vw" unoptimized />
+            {patternPresets.map((preset) => (
+              <li key={preset.slug} data-reveal>
+                <Link href={presetHref(preset)} className={styles.galleryLink} aria-label={`Edit ${preset.name} in the Design Studio`}>
+                  <div className={styles.galleryImage}>
+                    <Image src={`/lab/starters/${preset.slug}.jpg`} alt="" fill sizes="(max-width: 550px) 90vw, (max-width: 870px) 44vw, 30vw" />
                   </div>
                   <div className={styles.galleryLabel}>
-                    <div><h3>{starter.name}</h3><p>{starter.description}</p></div>
-                    <ArrowUpRight size={22} aria-hidden="true" />
+                    <div><h3>{preset.name}</h3><p>{preset.description}</p></div>
+                    <ArrowUpRight size={19} aria-hidden="true" />
                   </div>
                 </Link>
               </li>
@@ -119,13 +120,18 @@ export default function Home() {
 
         <section id="how-it-works" className={styles.process} aria-labelledby="process-heading">
           <div className={styles.processInner}>
-            <div><h2 id="process-heading">How it works</h2><Link href={designLabPath} className={styles.processLink}>Open design studio <ArrowRight size={18} aria-hidden="true" /></Link></div>
-            <ol className={styles.steps}>{steps.map(({ title, detail }) => <li key={title}><h3>{title}</h3><p>{detail}</p></li>)}</ol>
+            <div className={styles.processHeader}>
+              <h2 id="process-heading">How it works</h2>
+              <Link href={designLabPath} className={styles.primary}>Open design studio <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            </div>
+            <ol className={styles.steps}>{steps.map(({ icon: Icon, title, detail }) => (
+              <li key={title} data-reveal><Icon size={23} aria-hidden="true" /><h3>{title}</h3><p>{detail}</p></li>
+            ))}</ol>
           </div>
         </section>
 
         <section id="faq" className={styles.faq} aria-labelledby="faq-heading">
-          <h2 id="faq-heading">Good to know</h2>
+          <h2 id="faq-heading">Studio questions</h2>
           <div className={styles.questions}>
             {questions.map(({ title, detail }) => <details key={title}><summary>{title}<Plus size={18} aria-hidden="true" /></summary><p>{detail}</p></details>)}
           </div>
