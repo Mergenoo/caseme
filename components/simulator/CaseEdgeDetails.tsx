@@ -1,6 +1,6 @@
 import { RoundedBox } from "@react-three/drei";
 import type { Color } from "three";
-import type { caseProfile } from "@/lib/caseProfile";
+import { caseControls, type caseProfile } from "@/lib/caseProfile";
 import type { CaseTypeId, PhoneModel } from "@/lib/types";
 
 export default function CaseEdgeDetails({
@@ -13,13 +13,7 @@ export default function CaseEdgeDetails({
 }) {
   const { width, height, depth } = profile;
   // Controls are laid out as seen from the rear.
-  const buttons = [
-    { side: -1, y: 0.46, length: 0.040 },
-    { side: -1, y: 0.37, length: 0.073 },
-    { side: -1, y: 0.266, length: 0.073 },
-    { side: 1, y: 0.317, length: 0.117 },
-    ...(phone.camera === "triple" ? [{ side: 1, y: -0.27, length: 0.075 }] : []),
-  ];
+  const buttons = caseControls(phone);
   const edgeZ = depth * 0.46;
 
   return (

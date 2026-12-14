@@ -37,6 +37,7 @@ export default function Home() {
           <span className={styles.mark} aria-hidden="true" /> mecase
         </Link>
         <nav aria-label="Main navigation" className={styles.navigation}>
+          <Link href="/design-lab">Generative Design Lab</Link>
           <a href="#starters">Starter designs</a>
           <a href="#how-it-works">How it works</a>
         </nav>

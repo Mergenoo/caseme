@@ -44,3 +44,13 @@ export function caseProfile(phone: PhoneModel, style: CaseType) {
     cameraY: phone.height / 2 - camera.inset[1],
   };
 }
+
+export function caseControls(phone: PhoneModel) {
+  return [
+    { side: -1, y: 0.46, length: 0.040 },
+    { side: -1, y: 0.37, length: 0.073 },
+    { side: -1, y: 0.266, length: 0.073 },
+    { side: 1, y: 0.317, length: 0.117 },
+    ...(phone.camera === "triple" ? [{ side: 1, y: -0.27, length: 0.075 }] : []),
+  ];
+}

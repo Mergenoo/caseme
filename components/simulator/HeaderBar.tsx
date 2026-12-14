@@ -44,6 +44,7 @@ export default function HeaderBar() {
         <Link href="/" className="studio-home"><ArrowLeft size={17} aria-hidden="true" /> mecase</Link>
         <h1>Case Studio</h1>
         <div className="studio-header-actions">
+          <Link href="/design-lab" className="studio-button">Generative Design Lab ↗</Link>
           <button className="studio-button" onClick={save} disabled={!actions}><Save size={16} aria-hidden="true" /> Save design</button>
           <button className="studio-button studio-primary" onClick={download} disabled={!actions}><Download size={16} aria-hidden="true" /> Download PNG</button>
         </div>
