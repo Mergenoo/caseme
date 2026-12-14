@@ -37,20 +37,20 @@ export default function Home() {
           <span className={styles.mark} aria-hidden="true" /> mecase
         </Link>
         <nav aria-label="Main navigation" className={styles.navigation}>
-          <Link href="/design-lab">Generative Design Lab</Link>
+          <Link href={STUDIO_PATH}>Artwork studio</Link>
           <a href="#starters">Starter designs</a>
           <a href="#how-it-works">How it works</a>
         </nav>
-        <Link href={STUDIO_PATH} className={styles.headerAction}>Open studio <ArrowUpRight size={16} aria-hidden="true" /></Link>
+        <Link href="/design-lab" className={styles.headerAction}>Open Design Lab <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </header>
 
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-heading">
           <div className={styles.heroCopy}>
             <h1 id="hero-heading" data-reveal>Make a case<br /> of your own.</h1>
-            <p data-reveal>Design an iPhone case with your photos, text, and colors. Turn it in 3D before you export the artwork.</p>
+            <p data-reveal>Turn sounds, memories, and patterns into an iPhone case. Preview the design in 3D and export the mesh.</p>
             <div className={styles.heroActions} data-reveal>
-              <Link href={STUDIO_PATH} className={styles.primary}>Start designing <ArrowUpRight size={19} aria-hidden="true" /></Link>
+              <Link href="/design-lab" className={styles.primary}>Start designing <ArrowUpRight size={19} aria-hidden="true" /></Link>
               <a href="#starters" className={styles.heroSecondary}>
                 Browse starters <ArrowDown size={16} aria-hidden="true" />
               </a>
@@ -88,7 +88,7 @@ export default function Home() {
           <div className={styles.processInner}>
             <div>
               <h2 id="process-heading" data-reveal>How it works</h2>
-              <Link href={STUDIO_PATH} className={styles.processLink} data-reveal>Open studio <ArrowRight size={18} aria-hidden="true" /></Link>
+              <Link href={STUDIO_PATH} className={styles.processLink} data-reveal>Open artwork studio <ArrowRight size={18} aria-hidden="true" /></Link>
             </div>
             <ol className={styles.steps}>
               {steps.map(({ title, detail }) => (
@@ -120,7 +120,7 @@ export default function Home() {
             <span className={styles.mark} aria-hidden="true" /> mecase
           </Link>
           <nav aria-label="Footer navigation" data-reveal>
-            <Link href={STUDIO_PATH}>Case studio</Link>
+            <Link href="/design-lab">Design Lab</Link>
             <a href="#starters">Starter designs</a>
             <a href="#faq">FAQs</a>
           </nav>
